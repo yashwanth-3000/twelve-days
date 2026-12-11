@@ -1,0 +1,5 @@
+zone,name,locationId,winterTempC,description
+DOCK,Receiving dock,LOC-WARE-001,9,Next to the dock doors; outside air comes in every time a truck is unloaded
+NORTH,North wall racks,LOC-WARE-001,12,Racks along the uninsulated north wall
+MAIN,Main racks,LOC-WARE-001,15,Centre of the building
+CLIMATE,Climate room,LOC-WARE-001,18,Closed room with a dehumidifier; humidity held at or below 50%

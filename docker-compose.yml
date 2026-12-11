@@ -9,9 +9,29 @@ services:
     ports:
       - "${WEB_PORT:-52773}:52773"
       - "${SUPERSERVER_PORT:-1972}:1972"
+    environment:
+      # replay (default): the recorded storm week served by the weather service below.
+      # live: set WEATHER_MODE=live and WEATHER_URL=https://api.open-meteo.com/v1/forecast
+      - WEATHER_MODE=${WEATHER_MODE:-replay}
+      - WEATHER_URL=${WEATHER_URL:-http://weather:8080/v1/forecast}
+    depends_on:
+      weather:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS -o /dev/null -u SuperUser:SYS http://localhost:52773/api/SC/scdata/v1/backend-version || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 30
       start_period: 60s
+
+  weather:
+    image: python:3.11-slim
+    container_name: twelve-days-weather
+    command: ["python", "/app/server.py"]
+    volumes:
+      - ./weather-replay:/app:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

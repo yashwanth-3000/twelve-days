@@ -1,0 +1,17 @@
+productId,maxHumidity,effect
+PART001,60,Candy canes turn sticky
+PART002,60,Peppermint bark turns sticky
+PART003,65,Butter sugar cookies go soft and stale
+PART004,65,Gingerbread cookies go soft and stale
+PART005,65,Gingerbread house pieces soften
+PART006,65,Shortbread goes soft
+PART007,70,Truffles develop sugar bloom
+PART008,70,Chocolate Santas develop sugar bloom
+PART009,70,Cocoa mix clumps
+PART010,75,Coated almonds turn tacky
+PART011,75,Cashews lose crunch
+PART012,75,Mixed nuts lose crunch
+PART013,65,Caramel popcorn turns chewy
+PART014,65,Granola bars go soft
+PART015,70,Pretzel coating blooms
+PART016,85,Wrapping and baskets can warp
