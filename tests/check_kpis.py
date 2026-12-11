@@ -101,7 +101,7 @@ for oid in open_ids:
         past_due[customer] += 1
     if day(o["RequestedDeliveryDate"]) <= "2026-12-24" and day(o["CommittedDeliveryDate"]) >= "2026-12-25":
         late_xmas[customer] += 1
-check("open orders", len(open_ids), 504)
+check("open orders in the CSV files (sanity check of this script)", len(open_ids), 504)
 check_raw("OrdersPastDue", kpi("OrdersPastDue", "customer"), past_due, 0)
 check("OrdersPastDue [all]", kpi("OrdersPastDue")["kpi"]["value"], sum(past_due.values()))
 check_raw("OrdersLateForChristmas", kpi("OrdersLateForChristmas", "customer"), late_xmas, 0)

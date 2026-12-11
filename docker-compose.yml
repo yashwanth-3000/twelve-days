@@ -11,9 +11,9 @@ services:
       - "${SUPERSERVER_PORT:-1972}:1972"
     environment:
       # replay (default): the recorded storm week served by the weather service below.
-      # live: set WEATHER_MODE=live and WEATHER_URL=https://api.open-meteo.com/v1/forecast
+      # live: WEATHER_MODE=live uses the Open-Meteo forecast API. WEATHER_URL overrides the address.
       - WEATHER_MODE=${WEATHER_MODE:-replay}
-      - WEATHER_URL=${WEATHER_URL:-http://weather:8080/v1/forecast}
+      - WEATHER_URL=${WEATHER_URL:-}
     depends_on:
       weather:
         condition: service_healthy

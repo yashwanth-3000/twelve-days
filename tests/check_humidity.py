@@ -2,7 +2,8 @@
 recorded weather (weather-replay/), our own data files (data/) and productInventory.csv.
 
 It checks GET /api/twelvedays/v1/humidity, the SCO Issues raised for it, the two humidity KPIs,
-and that asking for another refresh updates the same issues instead of adding new ones.
+that a refresh really runs (the weather is received again) and that it updates the same Issues
+instead of adding new ones.
 
 Usage: python3 tests/check_humidity.py <dataset dir> [base url]
 """
@@ -52,10 +53,12 @@ def read_csv(path, encoding="utf-8"):
         return list(csv.DictReader(f))
 
 
-def expected():
+def expected(first=START):
+    """Per zone, over [first, END). The API window starts at START; the cube and KPIs also hold
+    the MIN_HOURS hours before it, so a damp stretch already under way is seen."""
     weather = json.load(open("weather-replay/harrisburg-2025-12-16.json"))["hourly"]
     hours = [(datetime.fromisoformat(t) + SHIFT, dp) for t, dp in zip(weather["time"], weather["dew_point_2m"])]
-    hours = [(h, dp) for h, dp in hours if START <= h < END and dp is not None]
+    hours = [(h, dp) for h, dp in hours if first <= h < END and dp is not None]
     limits = {r["productId"]: int(r["maxHumidity"]) for r in read_csv("data/humidity-limits.csv")}
     stock = {r["id"]: (r["ProductId"], float(r["Quantity"]))
              for r in read_csv(f"{DATASET}/productInventory.csv", "utf-8-sig")}
@@ -115,17 +118,26 @@ ours = {i["uid"]: i for i in items if i["uid"].startswith("HUMIDITY-")}
 check("humidity issues in SCO", sorted(ours), sorted(w["issue"] for w in want.values() if w["issue"]))
 check("all open", sorted({i["status"] for i in ours.values()}), ["open"])
 
+want_kpi = expected(START - timedelta(hours=MIN_HOURS))
 for kpi, key in (("ZoneHumidityPeak", "peak"), ("ZoneHoursAtRisk", "hoursAtRisk")):
     status, values = call("GET", f"/api/SC/scbi/v1/kpi/values/{kpi}?expandDimension=zone")
-    got = {v["label"]: v["value"] for v in values.get("values", [])}
-    # The KPIs cover every stored forecast hour, the API only the 96-hour window, so the KPI
-    # can only be equal or higher.
     check(f"KPI {kpi} answers", status, 200)
-    check(f"KPI {kpi} >= window value", all(got.get(z, -1) >= w[key] for z, w in want.items()), True)
+    check(f"KPI {kpi} by zone", {v["label"]: v["value"] for v in values.get("values", [])},
+          {z: w[key] for z, w in want_kpi.items()})
 
+status, _ = call("GET", "/api/twelvedays/v1/humidity?location=NOWHERE")
+check("unknown location returns 404", status, 404)
+
+received = report["receivedAt"]
 status, _ = call("POST", "/api/twelvedays/v1/humidity/refresh")
 check("POST /humidity/refresh status", status, 202)
-time.sleep(10)
+for _ in range(30):
+    time.sleep(1)
+    status, again = call("GET", "/api/twelvedays/v1/humidity")
+    if again["receivedAt"] != received:
+        break
+check("refresh received the weather again", again["receivedAt"] != received, True)
+time.sleep(2)
 status, issues = call("GET", "/api/SC/scdata/v1/issues")
 items = issues if isinstance(issues, list) else issues.get("items", issues.get("data", []))
 check("no duplicate issues after refresh",

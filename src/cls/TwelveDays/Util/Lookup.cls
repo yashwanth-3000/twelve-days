@@ -1,6 +1,14 @@
-/// Small cached lookups used while cubes are built.
+/// Small cached lookups used while cubes are built. The caches live for the process, so
+/// Clear() is called before every build.
 Class TwelveDays.Util.Lookup
 {
+
+/// Forgets every cached name and order state, so a rebuild sees the current data.
+ClassMethod Clear()
+{
+    kill ^||TwelveDays.Supplier, ^||TwelveDays.Customer, ^||TwelveDays.Product, ^||TwelveDays.OrderPlaced
+    kill ^||TwelveDays.OpenOrders
+}
 
 ClassMethod SupplierName(id As %String) As %String
 {

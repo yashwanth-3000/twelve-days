@@ -17,10 +17,11 @@ ClassMethod Next(item As %String, shipDate As %String = "2026-12-11", minDays As
     ship = date.fromisoformat(shipDate)
     cutoff = ship + timedelta(days=int(minDays))
 
-    product = list(iris.sql.exec("SELECT name, type FROM SC_Data.Product WHERE uid = ?", item))
+    # The uid comparison ignores case (default SQLUPPER collation); answer with the stored id.
+    product = list(iris.sql.exec("SELECT %EXACT(uid), name, type FROM SC_Data.Product WHERE uid = ?", item))
     if not product:
         return json.dumps({"item": item, "error": "unknown item"})
-    name, ptype = product[0]
+    item, name, ptype = product[0]
 
     sql = ("SELECT uid, lotNumber, siteLocationId, quantity, expirationDate "
            "FROM SC_Data.ProductInventory WHERE productId = ?")

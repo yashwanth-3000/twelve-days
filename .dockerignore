@@ -1,0 +1,11 @@
+# Only what the image build needs. The dataset is fetched and checksum-verified inside the build,
+# so a local copy must never be copied over it.
+.git
+.env
+dataset/
+**/__pycache__
+*.pyc
+.venv/
+.vscode/
+.idea/
+.DS_Store

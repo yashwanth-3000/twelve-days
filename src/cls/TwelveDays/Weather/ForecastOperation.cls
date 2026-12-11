@@ -1,6 +1,6 @@
-/// Talks to the weather source. The URL comes from the WEATHER_URL environment variable when set,
-/// otherwise from the BaseURL setting. Twelve Days ships with a replay service (weather-replay)
-/// so it works offline; point WEATHER_URL at https://api.open-meteo.com/v1/forecast for live data.
+/// Talks to the weather source. By default that is the replay service (weather-replay) at BaseURL,
+/// so Twelve Days works offline; WEATHER_MODE=live switches to the Open-Meteo forecast API.
+/// WEATHER_URL, when set, overrides the address in either mode.
 Class TwelveDays.Weather.ForecastOperation Extends Ens.BusinessOperation
 {
 
@@ -24,7 +24,10 @@ ClassMethod Download(baseURL As %String, latitude As %Numeric, longitude As %Num
 {
     import json, os, urllib.parse, urllib.request
 
-    url = os.environ.get("WEATHER_URL") or baseURL
+    # One switch decides the source: WEATHER_MODE=live uses Open-Meteo (or WEATHER_URL if set),
+    # anything else uses the replay service at BaseURL (or WEATHER_URL if set).
+    live = os.environ.get("WEATHER_MODE", "").strip().lower() == "live"
+    url = os.environ.get("WEATHER_URL") or ("https://api.open-meteo.com/v1/forecast" if live else baseURL)
     query = urllib.parse.urlencode({
         "latitude": latitude, "longitude": longitude,
         "hourly": "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation",

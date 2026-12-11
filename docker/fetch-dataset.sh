@@ -8,7 +8,7 @@ SUMS="$(cd "$(dirname "$0")" && pwd)/dataset.sha256"
 mkdir -p "$DEST"
 cd "$DEST"
 for f in $(awk '{print $2}' "$SUMS"); do
-  curl -fsSL --retry 3 -o "$f" "https://raw.githubusercontent.com/$KIT_REPO/$KIT_SHA/dataset/$f"
+  curl -fsSL --connect-timeout 15 --max-time 120 --retry 5 --retry-delay 2 --retry-all-errors -o "$f" "https://raw.githubusercontent.com/$KIT_REPO/$KIT_SHA/dataset/$f"
 done
 if command -v sha256sum >/dev/null 2>&1; then sha256sum -c "$SUMS"; else shasum -a 256 -c "$SUMS"; fi
 echo "dataset: $(ls *.csv | wc -l) files verified at $KIT_SHA"

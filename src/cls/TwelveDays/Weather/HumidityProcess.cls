@@ -17,9 +17,10 @@ Method OnRequest(request As TwelveDays.Weather.RefreshRequest, Output response A
     $$$ThrowOnError(..SendRequestSync(..Operation, fetch, .forecast))
 
     set stored = ##class(TwelveDays.Weather.Ingest).Store(request.locationId, forecast.source, forecast.forecast.Read(10000000))
-    set zones = ##class(TwelveDays.Humidity.Zones).Recompute(request.locationId)
+    set from = ##class(TwelveDays.Weather.Ingest).ForecastFrom()
+    set zones = ##class(TwelveDays.Humidity.Zones).Recompute(request.locationId, from)
     $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube("TwelveDaysZoneHumidity", 0, 0))
-    set result = ##class(TwelveDays.Humidity.Zones).Evaluate(request.locationId, ##class(TwelveDays.Weather.Ingest).ForecastFrom())
+    set result = ##class(TwelveDays.Humidity.Zones).Evaluate(request.locationId, from)
     $$$LOGINFO("Stored "_stored_" weather hours, "_zones_" zone hours; issues: "_result)
     return $$$OK
 }

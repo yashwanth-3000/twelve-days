@@ -21,12 +21,18 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 /// The in-stock lot of an item that should ship next, and why earlier-expiring lots were skipped.
 ClassMethod NextLot(item As %String) As %Status
 {
-    set shipDate = $get(%request.Data("shipDate", 1), ##class(TwelveDays.Util.Dates).#ASOF)
-    set minDays = $get(%request.Data("minDays", 1), 21)
-    set location = $get(%request.Data("location", 1))
-    set quantity = $get(%request.Data("quantity", 1), 0)
+    // An empty parameter (?quantity=) means the default, the same as leaving it out.
+    set shipDate = $get(%request.Data("shipDate", 1)), minDays = $get(%request.Data("minDays", 1))
+    set location = $get(%request.Data("location", 1)), quantity = $get(%request.Data("quantity", 1))
+    set:shipDate="" shipDate = ##class(TwelveDays.Util.Dates).#ASOF
+    set:minDays="" minDays = 21
+    set:quantity="" quantity = 0
     if (shipDate '? 4N1"-"2N1"-"2N) || (minDays '? 1.3N) || (quantity '? 1.9N) {
         return ..Reply(400, {"error": "shipDate must be YYYY-MM-DD; minDays and quantity must be whole numbers"})
+    }
+    // The pattern lets through dates that do not exist, such as 2026-02-30.
+    if ($zdateh(shipDate, 3, , , , , , , -1) = -1) || ($extract(shipDate, 1, 4) < 2000) || ($extract(shipDate, 1, 4) > 2100) {
+        return ..Reply(400, {"error": "shipDate is not a real date between 2000 and 2100"})
     }
     set result = {}.%FromJSON(##class(TwelveDays.Lots.Picker).Next(item, shipDate, minDays, location, quantity))
     set status = $case(result.error, "": 200, "no shippable lot": 404, "no stock": 404, "unknown item": 404, : 500)
@@ -38,7 +44,9 @@ ClassMethod NextLot(item As %String) As %Status
 ClassMethod Humidity() As %Status
 {
     set location = $get(%request.Data("location", 1), "LOC-WARE-001")
-    return ..Reply(200, {}.%FromJSON(##class(TwelveDays.Humidity.Report).Build(location)))
+    set report = {}.%FromJSON(##class(TwelveDays.Humidity.Report).Build(location))
+    if report.zones.%Size() = 0 return ..Reply(404, {"error": "no warehouse zones known for this location", "location": (location)})
+    return ..Reply(200, report)
 }
 
 /// POST /humidity/refresh

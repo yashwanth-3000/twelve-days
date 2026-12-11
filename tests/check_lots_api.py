@@ -81,5 +81,17 @@ check("unknown item returns 404", status == 404 and body["error"] == "unknown it
 status, _ = get("/api/twelvedays/v1/lots/next/PART004?shipDate=tomorrow")
 check("bad shipDate returns 400", status == 400)
 
+status, _ = get("/api/twelvedays/v1/lots/next/PART004?shipDate=2026-02-30")
+check("date that does not exist returns 400", status == 400)
+
+status, _ = get("/api/twelvedays/v1/lots/next/PART004?shipDate=9999-12-31&minDays=999")
+check("date far out of range returns 400", status == 400)
+
+status, body = get("/api/twelvedays/v1/lots/next/part004")
+check("item id in lower case answers with the stored id", status == 200 and body["item"] == "PART004")
+
+status, body = get("/api/twelvedays/v1/lots/next/PART004?quantity=&minDays=&shipDate=")
+check("empty parameters mean the defaults", status == 200 and body["shipDate"] == "2026-12-11" and body["minDays"] == 21)
+
 print(f"\n{'All checks passed' if not failures else f'{len(failures)} check(s) failed'}")
 sys.exit(1 if failures else 0)

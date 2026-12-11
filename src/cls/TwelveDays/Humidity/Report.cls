@@ -17,7 +17,8 @@ ClassMethod Build(locationId As %String = "LOC-WARE-001") As %String [ Language 
     source = next(iter(iris.sql.exec(
         "SELECT TOP 1 source, receivedAt FROM TwelveDays_Data.WeatherHour WHERE locationId = ? ORDER BY receivedAt DESC",
         locationId)), (None, None))
-    outdoor = [{"hour": str(h)[:16], "tempC": float(t), "dewPointC": float(d), "humidity": int(rh or 0)}
+    num = lambda v, kind=float: kind(float(v)) if v is not None else None
+    outdoor = [{"hour": str(h)[:16], "tempC": num(t), "dewPointC": num(d), "humidity": num(rh, int)}
                for h, t, d, rh in iris.sql.exec(
                    "SELECT forecastHour, tempC, dewPointC, outdoorHumidity FROM TwelveDays_Data.WeatherHour "
                    "WHERE locationId = ? AND forecastHour >= ? AND forecastHour < ? ORDER BY forecastHour",
