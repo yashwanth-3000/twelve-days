@@ -1,0 +1,14 @@
+#!/bin/sh
+# Downloads the CrunchCo contest dataset at a pinned commit and verifies every file.
+set -eu
+KIT_REPO="${KIT_REPO:-isc-chlangle/sc-developer-contest-setup}"
+KIT_SHA="${KIT_SHA:-90f15b90705043aab2cd79092db925acc3604a62}"
+DEST="${1:-/opt/twelvedays/dataset}"
+SUMS="$(cd "$(dirname "$0")" && pwd)/dataset.sha256"
+mkdir -p "$DEST"
+cd "$DEST"
+for f in $(awk '{print $2}' "$SUMS"); do
+  curl -fsSL --retry 3 -o "$f" "https://raw.githubusercontent.com/$KIT_REPO/$KIT_SHA/dataset/$f"
+done
+sha256sum -c "$SUMS"
+echo "dataset: $(ls *.csv | wc -l) files verified at $KIT_SHA"

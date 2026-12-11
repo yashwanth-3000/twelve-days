@@ -1,0 +1,17 @@
+services:
+  sco:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: twelve-days-sco:latest
+    container_name: twelve-days-sco
+    hostname: sco
+    ports:
+      - "52773:52773"
+      - "1972:1972"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null -u SuperUser:SYS http://localhost:52773/api/SC/scdata/v1/backend-version || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
