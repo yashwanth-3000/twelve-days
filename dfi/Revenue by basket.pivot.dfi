@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pivot xmlns="http://www.intersystems.com/deepsee/library" name="Revenue by basket" folderName="Twelve Days" title="Revenue by gift basket (USD)" shared="true" public="true" cubeName="TwelveDaysRevenue" showEmptyRows="false" showEmptyColumns="false" rowTotals="false" columnTotals="false" manualMode="true" userMDX="SELECT {[Measures].[revenue]} ON 0, NON EMPTY ORDER([product].[H1].[name].Members,[Measures].[revenue],BDESC) ON 1 FROM [TwelveDaysRevenue]" mdx="SELECT {[Measures].[revenue]} ON 0, NON EMPTY ORDER([product].[H1].[name].Members,[Measures].[revenue],BDESC) ON 1 FROM [TwelveDaysRevenue]">
+</pivot>

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pivot xmlns="http://www.intersystems.com/deepsee/library" name="Zone humidity" folderName="Twelve Days" title="Warehouse zones: peak humidity and hours at risk" shared="true" public="true" cubeName="TwelveDaysZoneHumidity" showEmptyRows="false" showEmptyColumns="false" rowTotals="false" columnTotals="false" manualMode="true" userMDX="SELECT {[Measures].[peakHumidity],[Measures].[hoursAtRisk],[Measures].[lotsAtRisk]} ON 0, NON EMPTY [zone].[H1].[zone].Members ON 1 FROM [TwelveDaysZoneHumidity]" mdx="SELECT {[Measures].[peakHumidity],[Measures].[hoursAtRisk],[Measures].[lotsAtRisk]} ON 0, NON EMPTY [zone].[H1].[zone].Members ON 1 FROM [TwelveDaysZoneHumidity]">
+</pivot>
