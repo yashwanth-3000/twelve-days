@@ -10,5 +10,5 @@ cd "$DEST"
 for f in $(awk '{print $2}' "$SUMS"); do
   curl -fsSL --retry 3 -o "$f" "https://raw.githubusercontent.com/$KIT_REPO/$KIT_SHA/dataset/$f"
 done
-sha256sum -c "$SUMS"
+if command -v sha256sum >/dev/null 2>&1; then sha256sum -c "$SUMS"; else shasum -a 256 -c "$SUMS"; fi
 echo "dataset: $(ls *.csv | wc -l) files verified at $KIT_SHA"

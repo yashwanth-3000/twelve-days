@@ -12,6 +12,7 @@ ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
         $$$ThrowOnError(..LoadContestData(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.DataFixes).Apply(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.DataCheck).Run(dataset))
+        $$$ThrowOnError(##class(TwelveDays.Setup.Analytics).Run(root))
     } catch ex {
         set sc = ex.AsStatus()
     }
