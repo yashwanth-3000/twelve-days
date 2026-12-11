@@ -1,0 +1,20 @@
+{
+  "name": "ExpiringInventoryShare",
+  "label": "Inventory value expired or expiring within 21 days",
+  "description": "Share of inventory value (purchase cost) in lots that are expired or expire within the 21-day shipping window",
+  "type": "DeepSee",
+  "baseObject": "Product",
+  "status": "Active",
+  "watchingThreshold": 10,
+  "warningThreshold": 25,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "TwelveDaysInventory",
+    "kpiMeasure": "value",
+    "valueType": "percentage",
+    "kpiConditions": ["[expiryRisk].[H1].[risk].&[Expiring]"],
+    "baseConditions": [],
+    "kpiDimensions": [{"name": "product", "label": "Part", "cubeDimension": "[product].[H1].[name]"}]
+  }
+}

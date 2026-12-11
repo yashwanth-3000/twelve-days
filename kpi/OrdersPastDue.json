@@ -1,0 +1,20 @@
+{
+  "name": "OrdersPastDue",
+  "label": "Open sales orders past their committed ship date",
+  "description": "Open sales orders whose committed ship date is before the snapshot day",
+  "type": "DeepSee",
+  "baseObject": "Customer",
+  "status": "Active",
+  "watchingThreshold": 1,
+  "warningThreshold": 5,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "TwelveDaysSalesOrders",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiConditions": ["[dueState].[H1].[state].&[PastDue]"],
+    "baseConditions": [],
+    "kpiDimensions": [{"name": "customer", "label": "Customer", "cubeDimension": "[customer].[H1].[name]"}]
+  }
+}

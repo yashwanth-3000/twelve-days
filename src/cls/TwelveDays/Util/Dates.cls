@@ -21,4 +21,25 @@ ClassMethod DaysLate(arrived As %String, requested As %String) As %Integer
     return $select(late > 0: late, 1: 0)
 }
 
+/// Last day an order can arrive and still be in time for Christmas.
+Parameter CHRISTMASEVE = "2026-12-24";
+
+/// Days of shelf life a lot needs left when it ships.
+Parameter MINDAYS = 21;
+
+/// "Expired" (before the snapshot day), "Within21Days" (expires on or before snapshot + 21 days,
+/// so it can no longer ship) or "Shippable". Same day-level rule as the lot API.
+ClassMethod ExpiryState(expires As %String) As %String
+{
+    if expires = "" return "Shippable"
+    set day = $zdateh($piece(expires, " "), 3), asof = $zdateh(..#ASOF, 3)
+    return $select(day < asof: "Expired", day <= (asof + ..#MINDAYS): "Within21Days", 1: "Shippable")
+}
+
+/// "Expiring" for expired and within-21-days lots, otherwise "Shippable".
+ClassMethod ExpiryRisk(expires As %String) As %String
+{
+    return $select(..ExpiryState(expires) = "Shippable": "Shippable", 1: "Expiring")
+}
+
 }

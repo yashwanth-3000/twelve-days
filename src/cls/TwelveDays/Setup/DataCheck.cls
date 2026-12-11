@@ -72,6 +72,16 @@ ClassMethod Check(dataset As %String) As %String [ Language = python ]
     if wrong:
         problems.append(f"{wrong} supply shipments have a delivery time that differs from the CSV")
 
+    # Inventory value, worked out from the CSVs: lot quantity times the part's purchase price.
+    price = {}
+    for r in csv_rows("purchaseOrderLines.csv"):
+        price[r["ProductId"]] = float(r["Value"]) / float(r["Quantity"])
+    expected = round(sum(float(r["Quantity"]) * price[r["ProductId"]] for r in csv_rows("productInventory.csv")), 2)
+    actual = round(float(scalar("SELECT SUM(inventoryValue) FROM SC_Data.ProductInventory") or 0), 2)
+    print(f"  inventory value      {actual:,.2f} USD (CSV {expected:,.2f})")
+    if abs(actual - expected) > 0.05:
+        problems.append(f"inventory value is {actual}, CSV gives {expected}")
+
     return "; ".join(problems)
 }
 

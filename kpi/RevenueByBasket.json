@@ -1,0 +1,20 @@
+{
+  "name": "RevenueByBasket",
+  "label": "Revenue by gift basket",
+  "description": "Value of all sales order lines placed since 20 November, by basket",
+  "type": "DeepSee",
+  "baseObject": "Product",
+  "status": "Active",
+  "watchingThreshold": 0,
+  "warningThreshold": 0,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "TwelveDaysRevenue",
+    "kpiMeasure": "revenue",
+    "valueType": "raw",
+    "kpiConditions": [],
+    "baseConditions": [],
+    "kpiDimensions": [{"name": "product", "label": "Basket", "cubeDimension": "[product].[H1].[name]"}]
+  }
+}

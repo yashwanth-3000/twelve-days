@@ -5,7 +5,7 @@ Class TwelveDays.Setup.Analytics
 {
 
 /// Cubes in build order.
-Parameter CUBES = "TwelveDaysSupplierDelivery,TwelveDaysZoneHumidity";
+Parameter CUBES = "TwelveDaysSupplierDelivery,TwelveDaysZoneHumidity,TwelveDaysInventory,TwelveDaysSalesOrders,TwelveDaysRevenue";
 
 ClassMethod Run(root As %String) As %Status
 {

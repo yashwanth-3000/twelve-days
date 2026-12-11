@@ -1,0 +1,20 @@
+{
+  "name": "OrdersLateForChristmas",
+  "label": "Open orders wanted by Christmas but promised after it",
+  "description": "Open sales orders requested for delivery by 24 December whose committed delivery is 25 December or later",
+  "type": "DeepSee",
+  "baseObject": "Customer",
+  "status": "Active",
+  "watchingThreshold": 1,
+  "warningThreshold": 5,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "TwelveDaysSalesOrders",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiConditions": ["[christmas].[H1].[state].&[LateForChristmas]"],
+    "baseConditions": [],
+    "kpiDimensions": [{"name": "customer", "label": "Customer", "cubeDimension": "[customer].[H1].[name]"}]
+  }
+}

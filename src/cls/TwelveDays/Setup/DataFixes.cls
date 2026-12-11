@@ -1,6 +1,7 @@
 /// Fills in the parts of the contest dataset that SCO's built-in loader skips:
 /// the bill of materials, transport mode and last position of shipments,
-/// warehouse coordinates as numbers, and a readable lot number for every inventory lot.
+/// warehouse coordinates as numbers, a readable lot number for every inventory lot, and the
+/// cost and value fields that the dataset leaves empty.
 Class TwelveDays.Setup.DataFixes
 {
 
@@ -11,6 +12,7 @@ ClassMethod Apply(dataset As %String) As %Status
         do ..ShipmentExtras(dataset)
         do ..LocationCoordinates()
         do ..LotNumbers()
+        do ..Costs()
         set sc = $$$OK
     } catch ex {
         set sc = ex.AsStatus()
@@ -91,6 +93,35 @@ ClassMethod LotNumbers() [ Language = python ]
         seen[key] = seen.get(key, 0) + 1
         lot = f"{product}-{day}-{seen[key]:02d}"
         iris.sql.exec("UPDATE SC_Data.ProductInventory SET lotNumber = ? WHERE uid = ?", lot, uid)
+}
+
+/// products.csv has no cost column, but every purchase order line for a part has the same unit
+/// price, so that is the part's cost. A basket's cost is the cost of its bill of materials.
+/// Inventory value is quantity times part cost.
+ClassMethod Costs() [ Language = python ]
+{
+    import iris
+
+    prices = {}
+    for product, value, qty in iris.sql.exec("SELECT productId, value, quantity FROM SC_Data.PurchaseOrderLine"):
+        if qty and float(qty) > 0:
+            prices.setdefault(product, set()).add(round(float(value) / float(qty), 4))
+    cost = {}
+    for product, seen in prices.items():
+        if len(seen) != 1:
+            raise RuntimeError(f"{product} is bought at {len(seen)} different unit prices; expected one")
+        cost[product] = seen.pop()
+
+    for basket, item, qty in iris.sql.exec("SELECT productId, itemId, quantity FROM SC_Data.BOM"):
+        if basket not in prices:
+            cost[basket] = cost.get(basket, 0) + cost[item] * float(qty)
+
+    for product, value in cost.items():
+        iris.sql.exec("UPDATE SC_Data.Product SET standardCost = ?, costCurrency = 'USD' WHERE uid = ?",
+                      round(value, 2), product)
+    for uid, product, qty in iris.sql.exec("SELECT uid, productId, quantity FROM SC_Data.ProductInventory"):
+        iris.sql.exec("UPDATE SC_Data.ProductInventory SET inventoryValue = ?, valueCurrency = 'USD' WHERE uid = ?",
+                      round(float(qty) * cost[product], 2), uid)
 }
 
 }
