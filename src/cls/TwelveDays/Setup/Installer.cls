@@ -15,6 +15,7 @@ ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
         $$$ThrowOnError(##class(TwelveDays.Setup.OwnData).Load(##class(%File).NormalizeDirectory(root_"/data")))
         $$$ThrowOnError(##class(TwelveDays.Setup.Analytics).Run(root))
         $$$ThrowOnError(##class(TwelveDays.Setup.WebApps).Run())
+        $$$ThrowOnError(##class(TwelveDays.Setup.Production).Run())
     } catch ex {
         set sc = ex.AsStatus()
     }

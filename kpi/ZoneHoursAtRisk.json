@@ -1,0 +1,20 @@
+{
+  "name": "ZoneHoursAtRisk",
+  "label": "Forecast hours with lots above their humidity limit",
+  "description": "Number of forecast hours in which a zone is damp enough to harm at least one stored lot",
+  "type": "DeepSee",
+  "baseObject": "Location",
+  "status": "Active",
+  "watchingThreshold": 1,
+  "warningThreshold": 3,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "TwelveDaysZoneHumidity",
+    "kpiMeasure": "%COUNT",
+    "valueType": "raw",
+    "kpiConditions": ["[riskState].[H1].[state].&[LotsAtRisk]"],
+    "baseConditions": [],
+    "kpiDimensions": [{"name": "zone", "label": "Zone", "cubeDimension": "[zone].[H1].[zone]"}]
+  }
+}

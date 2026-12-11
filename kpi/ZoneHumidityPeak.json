@@ -1,0 +1,20 @@
+{
+  "name": "ZoneHumidityPeak",
+  "label": "Peak humidity by warehouse zone",
+  "description": "Highest relative humidity expected in each warehouse zone over the stored forecast",
+  "type": "DeepSee",
+  "baseObject": "Location",
+  "status": "Active",
+  "watchingThreshold": 60,
+  "warningThreshold": 65,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "TwelveDaysZoneHumidity",
+    "kpiMeasure": "peakHumidity",
+    "valueType": "raw",
+    "kpiConditions": [],
+    "baseConditions": [],
+    "kpiDimensions": [{"name": "zone", "label": "Zone", "cubeDimension": "[zone].[H1].[zone]"}]
+  }
+}

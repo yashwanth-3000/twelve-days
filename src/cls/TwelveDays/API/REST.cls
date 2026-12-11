@@ -12,6 +12,8 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 {
 <Routes>
   <Route Url="/lots/next/:item" Method="GET" Call="NextLot"/>
+  <Route Url="/humidity" Method="GET" Call="Humidity"/>
+  <Route Url="/humidity/refresh" Method="POST" Call="RefreshHumidity"/>
 </Routes>
 }
 
@@ -31,9 +33,27 @@ ClassMethod NextLot(item As %String) As %Status
     return ..Reply(status, result)
 }
 
+/// GET /humidity?location=LOC-WARE-001
+/// Expected humidity per warehouse zone, the lots it puts at risk and the SCO Issues raised.
+ClassMethod Humidity() As %Status
+{
+    set location = $get(%request.Data("location", 1), "LOC-WARE-001")
+    return ..Reply(200, {}.%FromJSON(##class(TwelveDays.Humidity.Report).Build(location)))
+}
+
+/// POST /humidity/refresh
+/// Asks the weather poller in SCO's production to fetch the forecast now instead of waiting
+/// for its next scheduled run. The refresh runs in the production; GET /humidity shows the result.
+ClassMethod RefreshHumidity() As %Status
+{
+    $$$ThrowOnError(##class(Ens.Director).CreateBusinessService("TwelveDays.Weather.PollService", .service))
+    $$$ThrowOnError(service.ProcessInput(##class(Ens.StringContainer).%New()))
+    return ..Reply(202, {"status": "refresh started", "check": "/api/twelvedays/v1/humidity"})
+}
+
 ClassMethod Reply(status As %Integer, body As %DynamicObject) As %Status
 {
-    set %response.Status = status_" "_$case(status, 200: "OK", 400: "Bad Request", 404: "Not Found", : "Error")
+    set %response.Status = status_" "_$case(status, 200: "OK", 202: "Accepted", 400: "Bad Request", 404: "Not Found", : "Error")
     write body.%ToJSON()
     return $$$OK
 }

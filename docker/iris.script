@@ -4,6 +4,9 @@ do ##class(Security.Users).UnExpireUserPasswords("*")
 for user="SuperUser","_SYSTEM","Admin" { kill p set p("ChangePassword")=0, p("PasswordNeverExpires")=1 do ##class(Security.Users).Modify(user,.p) }
 kill q set q("DeepSeeEnabled")=1 set sc=##class(Security.Applications).Modify("/csp/sc",.q) if 'sc { write !,"DeepSee enable on /csp/sc: ",$system.Status.GetErrorText(sc) }
 zn "SC"
+// SCO starts its production with the instance. Stop it for the build: the weather service is not
+// reachable from a build, and the production starts again with the container.
+set sc=##class(Ens.Director).StopProduction(60,1) if 'sc { write !,"Stop production: ",$system.Status.GetErrorText(sc) }
 set sc=$system.OBJ.LoadDir("/opt/twelvedays/src/cls","ck",.err,1) if 'sc { write !,"LOAD FAILED: ",$system.Status.GetErrorText(sc) do $system.Process.Terminate(,1) }
 set sc=##class(TwelveDays.Setup.Installer).Run("/opt/twelvedays") if 'sc { write !,"SETUP FAILED: ",$system.Status.GetErrorText(sc) do $system.Process.Terminate(,1) }
 halt
