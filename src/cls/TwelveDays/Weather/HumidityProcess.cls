@@ -1,5 +1,7 @@
 /// One refresh: get the forecast, store each hour, work out humidity per warehouse zone,
 /// then raise, update or close SCO Issues for zones where stored lots are expected to get damp.
+/// The packing plan is made again afterwards, since its stress test depends on which lots are
+/// at risk, and so the plan and its decisions follow the latest data every hour.
 Class TwelveDays.Weather.HumidityProcess Extends Ens.BusinessProcess
 {
 
@@ -22,6 +24,10 @@ Method OnRequest(request As TwelveDays.Weather.RefreshRequest, Output response A
     $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube("TwelveDaysZoneHumidity", 0, 0))
     set result = ##class(TwelveDays.Humidity.Zones).Evaluate(request.locationId, from)
     $$$LOGINFO("Stored "_stored_" weather hours, "_zones_" zone hours; issues: "_result)
+
+    set plan = ##class(TwelveDays.Plan.Packing).Run()
+    $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube("TwelveDaysPlan", 0, 0))
+    $$$LOGINFO("Packing plan: "_plan_"; decisions: "_##class(TwelveDays.Plan.Decisions).Raise())
     return $$$OK
 }
 

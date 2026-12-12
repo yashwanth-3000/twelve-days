@@ -13,6 +13,8 @@ ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
         $$$ThrowOnError(##class(TwelveDays.Setup.DataFixes).Apply(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.DataCheck).Run(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.OwnData).Load(##class(%File).NormalizeDirectory(root_"/data")))
+        // The plan's decisions become SCO Issues at the first weather refresh, once SCO is serving.
+        write !, "Packing plan: ", ##class(TwelveDays.Plan.Packing).Run(), !
         $$$ThrowOnError(##class(TwelveDays.Setup.Analytics).Run(root))
         $$$ThrowOnError(##class(TwelveDays.Setup.Dashboards).Run(root))
         $$$ThrowOnError(##class(TwelveDays.Setup.WebApps).Run())

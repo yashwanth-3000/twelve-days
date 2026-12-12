@@ -14,6 +14,8 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
   <Route Url="/lots/next/:item" Method="GET" Call="NextLot"/>
   <Route Url="/humidity" Method="GET" Call="Humidity"/>
   <Route Url="/humidity/refresh" Method="POST" Call="RefreshHumidity"/>
+  <Route Url="/plan" Method="GET" Call="Plan"/>
+  <Route Url="/plan/refresh" Method="POST" Call="RefreshPlan"/>
 </Routes>
 }
 
@@ -57,6 +59,26 @@ ClassMethod RefreshHumidity() As %Status
     $$$ThrowOnError(##class(Ens.Director).CreateBusinessService("TwelveDays.Weather.PollService", .service))
     $$$ThrowOnError(service.ProcessInput(##class(Ens.StringContainer).%New()))
     return ..Reply(202, {"status": "refresh started", "check": "/api/twelvedays/v1/humidity"})
+}
+
+/// GET /plan?outcome=ShipEarly&amp;customer=CUST009
+/// The packing plan: Christmas scoreboard, stress tests, daily schedule, orders, inbound and decisions.
+ClassMethod Plan() As %Status
+{
+    set outcome = $get(%request.Data("outcome", 1)), customer = $get(%request.Data("customer", 1))
+    if (outcome '= "") && ($listfind($listbuild("OnShelf", "ShipEarly", "Misses", "AfterChristmas"), outcome) = 0) {
+        return ..Reply(400, {"error": "outcome must be OnShelf, ShipEarly, Misses or AfterChristmas"})
+    }
+    return ..Reply(200, {}.%FromJSON(##class(TwelveDays.Plan.Report).Build(outcome, customer)))
+}
+
+/// POST /plan/refresh
+/// Plans again from the current SCO data and brings the decision Issues in step. Takes about a second.
+ClassMethod RefreshPlan() As %Status
+{
+    set summary = {}.%FromJSON(##class(TwelveDays.Plan.Packing).Run())
+    set issues = {}.%FromJSON(##class(TwelveDays.Plan.Decisions).Raise())
+    return ..Reply(200, {"summary": (summary), "issues": (issues)})
 }
 
 ClassMethod Reply(status As %Integer, body As %DynamicObject) As %Status
