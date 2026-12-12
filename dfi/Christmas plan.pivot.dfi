@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pivot xmlns="http://www.intersystems.com/deepsee/library" name="Christmas plan" folderName="Twelve Days" title="Orders wanted by Christmas: on the shelf in time, or only if packed early" shared="true" public="true" cubeName="TwelveDaysPlan" showEmptyRows="false" showEmptyColumns="false" rowTotals="false" columnTotals="false" manualMode="true" userMDX="SELECT NON EMPTY [outcome].[H1].[outcome].Members ON 0, NON EMPTY [customer].[H1].[name].Members ON 1 FROM [TwelveDaysPlan] WHERE [christmas].[H1].[wanted].&amp;[Yes]" mdx="SELECT NON EMPTY [outcome].[H1].[outcome].Members ON 0, NON EMPTY [customer].[H1].[name].Members ON 1 FROM [TwelveDaysPlan] WHERE [christmas].[H1].[wanted].&amp;[Yes]">
+</pivot>

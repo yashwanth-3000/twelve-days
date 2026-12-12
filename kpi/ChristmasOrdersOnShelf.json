@@ -1,0 +1,20 @@
+{
+  "name": "ChristmasOrdersOnShelf",
+  "label": "Christmas orders on the shelf by 24 Dec",
+  "description": "Share of open orders wanted by Christmas Eve that the packing plan gets on the shelf in time, as the orders stand (before ship-early decisions)",
+  "type": "DeepSee",
+  "baseObject": "SalesOrder",
+  "status": "Active",
+  "watchingThreshold": 98,
+  "warningThreshold": 95,
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "TwelveDaysPlan",
+    "kpiMeasure": "%COUNT",
+    "valueType": "percentage",
+    "kpiConditions": ["[outcome].[H1].[outcome].&[OnShelf]"],
+    "baseConditions": ["[christmas].[H1].[wanted].&[Yes]"],
+    "kpiDimensions": [{"name": "customer", "label": "Customer", "cubeDimension": "[customer].[H1].[name]"}]
+  }
+}
