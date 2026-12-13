@@ -13,7 +13,9 @@ Rules (as the README states them):
   - On the shelf = last basket's pack day + the longest transit seen in the history.
   - Stress test: every receipt as late as its supplier has ever been (delivered vs ETA).
 
-It also checks the decision Issues in SCO, that planning again changes no Issue, that an Issue a
+It also checks the floor's lists for every pack day (GET /plan/day/{day}): each part taken from
+the same lots and deliveries, never from a lot with 21 days or less left, never more than a lot
+holds; the printable plan (GET /plan/sheet); the decision Issues in SCO, that planning again changes no Issue, that an Issue a
 person closed stays closed, and the Christmas KPI.
 
 Usage: python3 tests/check_plan.py <dataset dir> [base url]
@@ -106,11 +108,11 @@ for r in rows("salesShipmentLines"):
 capacity = int(statistics.median(per_day.values()))
 
 
-def plan(ship_early, slip_all=False, until=END, lose=()):
+def plan(ship_early, slip_all=False, until=END, lose=(), picks=None):
     stock = defaultdict(list)
     for e, uid, p, n in sorted(lots):
         if uid not in lose:
-            stock[p].append([e, n])
+            stock[p].append([e, n, uid])
     inbound = defaultdict(list)
     for r in receipts:
         late = worst[r["supplier"]] if slip_all else 0
@@ -133,15 +135,19 @@ def plan(ship_early, slip_all=False, until=END, lose=()):
             if b["key"] in packed or start[b["key"]] > x:
                 continue
             fresh = x + timedelta(days=MARGIN)
-            have = lambda p: sum(n for e, n in stock[p] if e > fresh) + sum(r[2] for r in inbound[p] if r[0] <= x)
+            have = lambda p: sum(n for e, n, _ in stock[p] if e > fresh) + sum(r[2] for r in inbound[p] if r[0] <= x)
             if all(have(p) >= n - 1e-9 for p, n in bom[b["product"]].items()):
                 for p, n in bom[b["product"]].items():
                     for lot in stock[p]:
-                        if lot[0] > fresh:
+                        if lot[0] > fresh and lot[1] > 0 and n > 1e-9:
                             t = min(n, lot[1]); lot[1] -= t; n -= t
+                            if picks is not None:
+                                picks[(x, p, lot[2])] += t
                     for r in inbound[p]:
-                        if r[0] <= x:
+                        if r[0] <= x and r[2] > 0 and n > 1e-9:
                             t = min(n, r[2]); r[2] -= t; n -= t
+                            if picks is not None:
+                                picks[(x, p, r[1])] += t
                 packed[b["key"]] = x
                 room -= 1
         x += timedelta(days=1)
@@ -158,7 +164,8 @@ def on_shelf(packed, oid):
     return None if None in days else max(days) + timedelta(days=transit)
 
 
-as_is, decided = plan(False), plan(True)
+decided_picks = defaultdict(float)
+as_is, decided = plan(False), plan(True, picks=decided_picks)
 christmas = [o for o, bs in by_order.items() if bs[0]["wanted"] <= EVE]
 want = {}
 for oid, bs in by_order.items():
@@ -214,6 +221,48 @@ check("orders whose outcome, shelf days or re-promise differ", wrong[:5], [])
 packed_today = sum(1 for k, x in decided.items() if x == TODAY)
 check("baskets to pack today", next(x["baskets"] for x in report["days"] if x["day"] == TODAY.isoformat()), packed_today)
 
+# ---- the floor's lists, every pack day
+lot_info = {r["id"]: (d(r["ExpirationDate"]), float(r["Quantity"])) for r in rows("productInventory")}
+with open("data/lot-zones.csv", newline="") as f:
+    zone_of = {r["lotUid"]: r["zone"] for r in csv.DictReader(f)}
+want_pick, want_pack = defaultdict(dict), defaultdict(dict)
+for (x, p, source), n in decided_picks.items():
+    want_pick[x][(p, source)] = round(n, 2)
+by_key = {b["key"]: b for b in baskets}
+for k, x in decided.items():
+    b = by_key[k]
+    want_pack[x][(b["order"], b["product"])] = want_pack[x].get((b["order"], b["product"]), 0) + 1
+wrong_days, wrong_zones, stale, used = [], 0, [], defaultdict(float)
+for x in sorted(set(decided.values())):
+    status, day = call("GET", f"/api/twelvedays/v1/plan/day/{x.isoformat()}")
+    if status != 200:
+        wrong_days.append((x.isoformat(), status))
+        continue
+    got_pick = {(r["partId"], r["lotUid"]): round(r["quantity"], 2) for r in day["pick"]}
+    got_pick.update({(r["partId"], r["receiptId"]): round(r["quantity"], 2) for r in day["receive"]})
+    got_pack = {(r["salesOrderId"], r["productId"]): r["baskets"] for r in day["pack"]}
+    if got_pick != want_pick[x] or got_pack != want_pack[x] or day["baskets"] != sum(want_pack[x].values()):
+        wrong_days.append(x.isoformat())
+    for r in day["pick"]:
+        wrong_zones += 0 if zone_of.get(r["lotUid"], "") == r["zone"] else 1
+        if lot_info[r["lotUid"]][0] <= x + timedelta(days=MARGIN):
+            stale.append(r["lotNumber"])
+        used[r["lotUid"]] += r["quantity"]
+check("pack days whose pick, receive and pack lists differ", wrong_days[:5], [])
+check("picked lots shown in the wrong zone", wrong_zones, 0)
+check("lots picked with 21 days or less left on the pack day", stale[:5], [])
+check("lots picked beyond what they hold", [u for u, n in used.items() if n > lot_info[u][1] + 1e-6][:5], [])
+check("a day with no packing is not found", call("GET", "/api/twelvedays/v1/plan/day/2026-12-25")[0], 404)
+check("an impossible day is refused", call("GET", "/api/twelvedays/v1/plan/day/2026-02-30")[0], 400)
+
+# ---- the printable plan
+req = urllib.request.Request(BASE + "/api/twelvedays/v1/plan/sheet?sections=days,scoreboard&days=2", headers={"Authorization": AUTH})
+with urllib.request.urlopen(req) as resp:
+    pdf, kind = resp.read(), resp.headers.get("Content-Type", "")
+check("plan sheet is a whole PDF", (kind.startswith("application/pdf"), pdf[:5], pdf.rstrip()[-5:]), (True, b"%PDF-", b"%%EOF"))
+for query in ("sections=scoreboard,everything", "days=0", "days=15", "from=2026-02-30"):
+    check(f"plan sheet refuses {query}", call("GET", f"/api/twelvedays/v1/plan/sheet?{query}")[0], 400)
+
 # ---- decisions in SCO
 status, issues = call("GET", "/api/SC/scdata/v1/issues")
 plan_issues = {i["uid"]: i for i in issues if i["uid"].startswith("PLAN-")}
@@ -222,6 +271,7 @@ check("re-promise Issues, one per customer", sorted(u for u in plan_issues if u.
       sorted(f"PLAN-REPROMISE-{c}" for c in customers))
 check("ship-early Issues, one per order", sorted(u for u in plan_issues if u.startswith("PLAN-SHIPEARLY-")),
       sorted(f"PLAN-SHIPEARLY-{o}" for o, w in want.items() if w["outcome"] == "ShipEarly"))
+check("decision descriptions fit SCO's 128 characters", [u for u, i in plan_issues.items() if len(i["description"]) >= 128], [])
 status, again = call("POST", "/api/twelvedays/v1/plan/refresh")
 check("planning again changes no Issue", {k: v for k, v in again["issues"].items() if v}, {})
 early = sorted(u for u in plan_issues if u.startswith("PLAN-SHIPEARLY-"))[0]

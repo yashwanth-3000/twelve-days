@@ -16,6 +16,8 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
   <Route Url="/humidity/refresh" Method="POST" Call="RefreshHumidity"/>
   <Route Url="/plan" Method="GET" Call="Plan"/>
   <Route Url="/plan/refresh" Method="POST" Call="RefreshPlan"/>
+  <Route Url="/plan/day/:day" Method="GET" Call="PlanDay"/>
+  <Route Url="/plan/sheet" Method="GET" Call="PlanSheet"/>
 </Routes>
 }
 
@@ -79,6 +81,53 @@ ClassMethod RefreshPlan() As %Status
     set summary = {}.%FromJSON(##class(TwelveDays.Plan.Packing).Run())
     set issues = {}.%FromJSON(##class(TwelveDays.Plan.Decisions).Raise())
     return ..Reply(200, {"summary": (summary), "issues": (issues)})
+}
+
+/// GET /plan/day/{day}
+/// One pack day for the warehouse floor: deliveries to receive, lots to pick by zone, baskets to pack.
+ClassMethod PlanDay(day As %String) As %Status
+{
+    if '..IsDay(day) return ..Reply(400, {"error": "day must be a real date, YYYY-MM-DD"})
+    set json = ##class(TwelveDays.Plan.Report).Day(day)
+    if json = "" return ..Reply(404, {"error": "no packing on this day in the plan", "day": (day)})
+    return ..Reply(200, {}.%FromJSON(json))
+}
+
+/// GET /plan/sheet?sections=scoreboard,decisions,humidity,days&amp;from=2026-12-11&amp;days=3
+/// The plan as a PDF for the warehouse floor. <var>sections</var> picks the parts and the order they
+/// print in; <var>from</var> and <var>days</var> pick the pack days (1 to 14) printed as day sheets.
+ClassMethod PlanSheet() As %Status
+{
+    set sections = $zconvert($get(%request.Data("sections", 1)), "L"), from = $get(%request.Data("from", 1))
+    set days = $get(%request.Data("days", 1))
+    set:sections="" sections = ##class(TwelveDays.Plan.Sheet).#SECTIONS
+    set:from="" from = ##class(TwelveDays.Util.Dates).#ASOF
+    set:days="" days = 3
+    set known = $listfromstring(##class(TwelveDays.Plan.Sheet).#SECTIONS)
+    for i = 1:1:$length(sections, ",") {
+        if '$listfind(known, $piece(sections, ",", i)) {
+            return ..Reply(400, {"error": ("sections is a comma-separated list of: "_##class(TwelveDays.Plan.Sheet).#SECTIONS)})
+        }
+    }
+    if '..IsDay(from) return ..Reply(400, {"error": "from must be a real date, YYYY-MM-DD"})
+    if (days '? 1.2N) || (days < 1) || (days > 14) return ..Reply(400, {"error": "days must be a whole number from 1 to 14"})
+    set pdf = ##class(TwelveDays.Plan.Sheet).Build(sections, from, days)
+    set %response.ContentType = "application/pdf"
+    set %response.CharSet = ""
+    set %response.NoCharSetConvert = 1
+    do %response.SetHeader("Content-Disposition", "inline; filename=""packing-plan-"_from_".pdf""")
+    for i = 1:32000:$length(pdf) {
+        write $extract(pdf, i, i + 31999)
+    }
+    return $$$OK
+}
+
+/// True for a real calendar date written YYYY-MM-DD between 2000 and 2100.
+ClassMethod IsDay(day As %String) As %Boolean
+{
+    if day '? 4N1"-"2N1"-"2N return 0
+    if $zdateh(day, 3, , , , , , , -1) = -1 return 0
+    return ($extract(day, 1, 4) >= 2000) && ($extract(day, 1, 4) <= 2100)
 }
 
 ClassMethod Reply(status As %Integer, body As %DynamicObject) As %Status

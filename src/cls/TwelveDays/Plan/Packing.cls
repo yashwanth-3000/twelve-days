@@ -41,7 +41,7 @@ Parameter HORIZON = "2027-01-31";
 /// Days the warehouse does not pack.
 Parameter CLOSED = "2026-12-25,2027-01-01";
 
-/// Runs the plan, stores PlanOrder, PlanReceipt and PlanDay, and returns a JSON summary.
+/// Runs the plan, stores PlanOrder, PlanReceipt, PlanDay, PlanPick and PlanPack, and returns a JSON summary.
 ClassMethod Run() As %String [ Language = python ]
 {
     import iris, json
@@ -132,7 +132,8 @@ ClassMethod Inputs() As %String [ Language = python ]
 /// {"slip": {"receiptId": days}} delays inbound; {"slipAll": true} delays every receipt by its
 /// supplier's worst lateness; {"lose": [lot uids]} plans without those lots;
 /// {"until": "YYYY-MM-DD"} stops planning after that day.
-/// Returns, per basket, the pack day and the receipts it was packed from.
+/// Returns, per basket, the pack day, the receipts it was packed from and its picks:
+/// [part, lot uid or receipt id, quantity] for every lot or receipt a part was taken from.
 ClassMethod Simulate(inputs As %String, options As %String = "{}") As %String [ Language = python ]
 {
     import json
@@ -151,7 +152,7 @@ ClassMethod Simulate(inputs As %String, options As %String = "{}") As %String [ 
     stock = {}
     for l in sorted(I["lots"], key=lambda l: (l["expires"], l["lot"])):
         if l["lot"] not in lose:
-            stock.setdefault(l["part"], []).append([D(l["expires"]), l["qty"]])
+            stock.setdefault(l["part"], []).append([D(l["expires"]), l["qty"], l["lot"]])
     inbound = {}
     for r in I["receipts"]:
         late = I["worstSlip"].get(r["supplier"], 0) if O.get("slipAll") else slip.get(r["id"], 0)
@@ -180,22 +181,24 @@ ClassMethod Simulate(inputs As %String, options As %String = "{}") As %String [ 
             if key in packed or starts[i] > x:
                 continue
             need = I["bom"][b["product"]]
-            if all(sum(q for e, q in stock.get(p, []) if e > fresh) +
+            if all(sum(q for e, q, _ in stock.get(p, []) if e > fresh) +
                    sum(q for a, q, _ in inbound.get(p, []) if a <= x) >= n - 1e-9 for p, n in need.items()):
-                used = set()
+                used, picks = set(), []
                 for p, n in need.items():
                     for lot in stock.get(p, []):
                         if n <= 1e-9:
                             break
                         if lot[0] > fresh and lot[1] > 0:
                             t = min(n, lot[1]); lot[1] -= t; n -= t
+                            picks.append([p, lot[2], t])
                     for r in inbound.get(p, []):
                         if n <= 1e-9:
                             break
                         if r[0] <= x and r[1] > 0:
                             t = min(n, r[1]); r[1] -= t; n -= t
                             used.add(r[2])
-                packed[key] = {"day": x.isoformat(), "from": sorted(used)}
+                            picks.append([p, r[2], t])
+                packed[key] = {"day": x.isoformat(), "from": sorted(used), "picks": picks}
                 room -= 1
         x += timedelta(days=1)
     return json.dumps(packed)
@@ -261,7 +264,8 @@ ClassMethod Store(inputs As %String, asIs As %String) As %String [ Language = py
         lost_by[rid] = {oid for oid in made if not in_time(late, orders[oid])}
 
     # ---- store
-    for table in ("TwelveDays_Data.PlanOrder", "TwelveDays_Data.PlanReceipt", "TwelveDays_Data.PlanDay"):
+    for table in ("TwelveDays_Data.PlanOrder", "TwelveDays_Data.PlanReceipt", "TwelveDays_Data.PlanDay",
+                  "TwelveDays_Data.PlanPick", "TwelveDays_Data.PlanPack"):
         if list(iris.sql.exec(f"SELECT COUNT(*) FROM {table}"))[0][0]:
             iris.sql.exec(f"DELETE FROM {table}")
     counts = defaultdict(int)
@@ -314,6 +318,26 @@ ClassMethod Store(inputs As %String, asIs As %String) As %String [ Language = py
     for d, (n, c) in sorted(per_day.items()):
         iris.sql.exec("INSERT INTO TwelveDays_Data.PlanDay (packDay, baskets, christmasBaskets, capacity) "
                       "VALUES (TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?)", d, n, c, 0 if d in closed else I["capacity"])
+
+    # The floor's lists for each day of the plan with today's decisions: what to pick from which lot
+    # or delivery, and which baskets to pack for which order.
+    kind = {r["id"]: r["kind"] for r in I["receipts"]}
+    basket = {f'{b["line"]}#{b["unit"]}': b for b in I["baskets"]}
+    picks, packs = defaultdict(float), defaultdict(int)
+    for k, p in E.items():
+        b = basket[k]
+        packs[(p["day"], b["order"], b["product"])] += 1
+        for part, source, n in p.get("picks", []):
+            picks[(p["day"], part, source)] += n
+    for (d, part, source), n in sorted(picks.items()):
+        iris.sql.exec("INSERT INTO TwelveDays_Data.PlanPick (packDay, partId, source, sourceKind, quantity) "
+                      "VALUES (TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?, ?)", d, part, source, kind.get(source, "Lot"), round(n, 4))
+    for (d, oid, product), n in sorted(packs.items()):
+        o = orders[oid]
+        iris.sql.exec("INSERT INTO TwelveDays_Data.PlanPack (packDay, salesOrderId, customerId, productId, baskets, "
+                      "wantedByChristmas, shipEarly) VALUES (TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?, ?, ?, ?)",
+                      d, oid, o["customer"], product, n, 1 if D(o["wanted"]) <= eve else 0,
+                      1 if D(o["wanted"]) <= eve and D(d) < D(o["shipBy"]) else 0)
 
     # Stress tests: how many Christmas orders still make it if every supplier is as late as it has
     # ever been, if the lots in zones forecast to get too damp are lost, or both.

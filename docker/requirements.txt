@@ -1,0 +1,5 @@
+# Python packages the application adds to SCO's embedded Python (PDF of the packing plan).
+# Pinned to pure-Python wheels by hash, so the build is the same on Intel and ARM. fpdf2 also needs
+# Pillow and defusedxml, which ship with the SCO image.
+fpdf2==2.9.0 --hash=sha256:e57f9eb183a61bbfc1a16ccb3eb68654f9ef3de0d9a78e37015a0df2eb29ab89
+fonttools==4.61.1 --hash=sha256:17d2bf5d541add43822bcf0c43d7d847b160c9bb01d15d5007d84e2217aaa371

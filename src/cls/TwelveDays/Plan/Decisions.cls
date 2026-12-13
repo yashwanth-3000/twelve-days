@@ -48,8 +48,8 @@ ClassMethod Raise() As %String [ Language = python ]
             "FROM TwelveDays_Data.PlanOrder WHERE outcome = 'ShipEarly'"):
         pack, ship_by = day(pack), day(ship_by)
         wanted[f"{prefix}SHIPEARLY-{oid}"] = {
-            "description": (f"Pack order {oid[:8]} for {lookup.CustomerName(cust)} on {pack:%d %b}, not on its "
-                            f"requested ship day {ship_by:%d %b}, so it is on the shelf by Christmas Eve"),
+            "description": (f"Pack order {oid[:8]} for {lookup.CustomerName(cust)} on {pack:%d %b} instead of "
+                            f"{ship_by:%d %b} so it is on the shelf by Christmas Eve"),
             "triggerType": "externalEvent", "impactedObjectType": "SalesOrder", "impactedObjectId": oid,
             "severity": 1, "urgency": urgency(pack),
         }
@@ -58,7 +58,7 @@ ClassMethod Raise() As %String [ Language = python ]
             "SELECT %EXACT(receiptId), kind, %EXACT(supplierId), ordersAtRisk, valueAtRisk, worstSlipDays, neededBy "
             "FROM TwelveDays_Data.PlanReceipt WHERE ordersAtRisk > 0"):
         needed = day(needed)
-        what = "shipment" if kind == "SupplyShipment" else "purchase order"
+        what = "shipment" if kind == "SupplyShipment" else "PO"
         wanted[f"{prefix}CHASE-{rid}"] = {
             "description": (f"Chase {what} {rid[:8]} from {lookup.SupplierName(supplier)}: needed {needed:%d %b}; "
                             f"{orders} Christmas orders (${float(value):,.0f}) miss if it is {slip} days late"),

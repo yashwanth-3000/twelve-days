@@ -64,4 +64,63 @@ ClassMethod Build(outcome As %String = "", customer As %String = "") As %String 
     })
 }
 
+/// One pack day for the warehouse floor, in the plan with today's decisions: the pick list (each
+/// part from each lot, by zone, or from an inbound delivery) and the pack list (baskets per order).
+/// Returns "" when the day is not in the plan.
+ClassMethod Day(packDay As %String) As %String [ Language = python ]
+{
+    import iris, json
+    from datetime import date, timedelta
+
+    lookup = iris.cls("TwelveDays.Util.Lookup")
+    q = lambda sql, *a: list(iris.sql.exec(sql, *a))
+
+    def iso(v):
+        if v in (None, ""):
+            return None
+        text = str(v)
+        return (date(1840, 12, 31) + timedelta(days=int(text))).isoformat() if text.isdigit() else text[:10]
+
+    num = lambda n: int(n) if float(n) == int(float(n)) else round(float(n), 2)
+    found = q("SELECT baskets, christmasBaskets, capacity FROM TwelveDays_Data.PlanDay WHERE packDay = TO_DATE(?, 'YYYY-MM-DD')", packDay)
+    if not found:
+        return ""
+    baskets, christmas, capacity = (int(v) for v in found[0])
+
+    lots, receive = [], []
+    for part, source, kind, n in q(
+            "SELECT %EXACT(partId), %EXACT(source), sourceKind, quantity FROM TwelveDays_Data.PlanPick "
+            "WHERE packDay = TO_DATE(?, 'YYYY-MM-DD')", packDay):
+        if kind == "Lot":
+            lot = q("SELECT i.lotNumber, i.expirationDate, z.zone FROM SC_Data.ProductInventory i "
+                    "LEFT JOIN TwelveDays_Data.LotZone z ON z.lotUid = i.uid WHERE i.uid = ?", source)
+            number, expires, zone = lot[0] if lot else (source, None, None)
+            lots.append({"zone": zone or "", "partId": part, "part": lookup.ProductName(part), "lotUid": source,
+                         "lotNumber": number, "expires": iso(expires), "quantity": num(n)})
+        else:
+            if kind == "SupplyShipment":
+                head = q("SELECT %EXACT(supplierId), estimatedTimeOfArrival FROM SC_Data.SupplyShipment WHERE uid = ?", source)
+            else:
+                head = q("SELECT %EXACT(supplierId), requestedDeliveryDate FROM SC_Data.PurchaseOrder WHERE uid = ?", source)
+            supplier, due = head[0] if head else ("", None)
+            receive.append({"kind": kind, "receiptId": source, "supplierId": supplier, "supplier": lookup.SupplierName(supplier),
+                            "due": iso(due), "partId": part, "part": lookup.ProductName(part), "quantity": num(n)})
+    lots.sort(key=lambda r: (r["zone"], r["part"], r["expires"] or "", r["lotNumber"]))
+    receive.sort(key=lambda r: (r["due"] or "", r["supplier"], r["receiptId"], r["part"]))
+
+    packs = []
+    for oid, cust, product, n, xmas, early, on in q(
+            "SELECT %EXACT(p.salesOrderId), %EXACT(p.customerId), %EXACT(p.productId), p.baskets, p.wantedByChristmas, "
+            "p.shipEarly, o.decidedOnShelf FROM TwelveDays_Data.PlanPack p "
+            "LEFT JOIN TwelveDays_Data.PlanOrder o ON o.salesOrderId = p.salesOrderId "
+            "WHERE p.packDay = TO_DATE(?, 'YYYY-MM-DD')", packDay):
+        packs.append({"salesOrderId": oid, "customerId": cust, "customer": lookup.CustomerName(cust), "productId": product,
+                      "product": lookup.ProductName(product), "baskets": int(n), "wantedByChristmas": bool(xmas),
+                      "shipEarly": bool(early), "onShelf": iso(on)})
+    packs.sort(key=lambda r: (not r["shipEarly"], not r["wantedByChristmas"], r["customer"], r["salesOrderId"], r["product"]))
+
+    return json.dumps({"day": packDay, "baskets": baskets, "christmasBaskets": christmas, "capacity": capacity,
+                       "pick": lots, "receive": receive, "pack": packs})
+}
+
 }
