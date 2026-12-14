@@ -79,6 +79,8 @@ ClassMethod Plan() As %Status
 ClassMethod RefreshPlan() As %Status
 {
     set summary = {}.%FromJSON(##class(TwelveDays.Plan.Packing).Run())
+    // Keep the plan cube (and the ChristmasOrdersOnShelf KPI built on it) in step with the new plan.
+    $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube("TwelveDaysPlan", 0, 0))
     set issues = {}.%FromJSON(##class(TwelveDays.Plan.Decisions).Raise())
     return ..Reply(200, {"summary": (summary), "issues": (issues)})
 }

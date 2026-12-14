@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="iso-8859-1"><!-- IRIS serves static pages as ISO-8859-1; the files are plain ASCII -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twelve Days &middot; packing plan</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<section id="signin" class="signin" hidden>
+  <form id="signin-form" class="card signin-card">
+    <h1>Twelve Days</h1>
+    <p class="muted">The packing plan for Christmas, read from Supply Chain Orchestrator. Sign in with your SCO login.</p>
+    <label>User <input name="user" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="primary">Sign in</button>
+    <p id="signin-error" class="error" role="alert"></p>
+    <p class="muted small">The login is kept in this browser tab only and is gone when the tab closes.</p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <strong>Twelve Days</strong>
+      <span class="muted" id="asof"></span>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#plan">Plan</a>
+      <a href="#decisions">Decisions</a>
+      <a href="#suppliers">Suppliers</a>
+      <a href="#lots">Lots</a>
+      <a href="#humidity">Humidity</a>
+      <a href="#math">The math</a>
+      <a href="#print">Print</a>
+    </nav>
+    <div class="actions">
+      <button id="replan" title="Plan again from the current SCO data">Re-plan</button>
+      <button id="signout" class="quiet">Sign out</button>
+    </div>
+  </header>
+  <p id="flash" class="flash" role="status" hidden></p>
+
+  <main>
+    <section id="view-plan" class="view">
+      <div class="hero card">
+        <div class="hero-main">
+          <span class="hero-number" id="hero-number"></span>
+          <span class="hero-text" id="hero-text"></span>
+        </div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+
+      <h2>SCO KPIs</h2>
+      <p class="muted small">Live from SCO's KPI API (<code>/api/SC/scbi/v1/kpi/values</code>); status uses each KPI's own thresholds.</p>
+      <div class="kpis" id="kpis"></div>
+
+      <h2>Baskets packed each day</h2>
+      <p class="muted small">The plan with today's decisions. Pick a day to see what to receive, pick and pack.</p>
+      <div class="card chart-card">
+        <div class="legend" id="days-legend"></div>
+        <div class="chart" id="days-chart"></div>
+        <details class="table-view"><summary>Table view</summary><div id="days-table"></div></details>
+      </div>
+      <div id="day-sheet"></div>
+
+      <h2>Open orders</h2>
+      <div class="filters">
+        <div class="chips" id="order-chips" role="group" aria-label="Outcome"></div>
+        <input id="order-search" type="search" placeholder="Customer or order" aria-label="Filter by customer or order">
+      </div>
+      <div id="orders"></div>
+    </section>
+
+    <section id="view-decisions" class="view" hidden>
+      <h2>Today's decisions</h2>
+      <p class="muted">Each decision is an Issue in SCO. Marking one done here closes it in SCO with your note, and
+        re-planning keeps it closed. They are listed straight from SCO's Issue API, so a change made in SCO shows here too.</p>
+      <div id="decisions"></div>
+    </section>
+
+    <section id="view-suppliers" class="view" hidden>
+      <h2>Supplier on-time delivery</h2>
+      <p class="muted small">SCO KPI <code>SupplierOnTimeDelivery</code> by supplier: delivered shipments that arrived on or
+        before the requested day. Lines mark the KPI's thresholds.</p>
+      <div class="card chart-card"><div class="chart" id="supplier-chart"></div></div>
+      <div id="supplier-table"></div>
+      <h2>Inbound that Christmas baskets are packed from</h2>
+      <div id="receipts"></div>
+    </section>
+
+    <section id="view-lots" class="view" hidden>
+      <h2>Next lot to ship</h2>
+      <p class="muted">Which in-stock lot of an item ships next, and why each lot that expires sooner was skipped.</p>
+      <form id="lot-form" class="card form-row">
+        <label>Item <select name="item" required></select></label>
+        <label>Ship date <input name="shipDate" type="date" required></label>
+        <label>Min days left <input name="minDays" type="number" min="0" max="999" value="21" required></label>
+        <label>Quantity <input name="quantity" type="number" min="0" placeholder="any"></label>
+        <button type="submit" class="primary">Find lot</button>
+      </form>
+      <div id="lot-result"></div>
+    </section>
+
+    <section id="view-humidity" class="view" hidden>
+      <h2>Warehouse humidity</h2>
+      <p class="muted" id="hum-source"></p>
+      <div class="card chart-card">
+        <div class="chart" id="hum-chart"></div>
+      </div>
+      <div class="zones" id="zones"></div>
+      <h2>Humidity Issues in SCO</h2>
+      <div id="hum-issues"></div>
+      <p><button id="hum-refresh">Fetch the forecast now</button></p>
+    </section>
+
+    <section id="view-math" class="view" hidden>
+      <h2>Show the math</h2>
+      <p class="muted">Every number on these pages, how it is worked out, and the data behind it.</p>
+      <div id="math"></div>
+    </section>
+
+    <section id="view-print" class="view" hidden>
+      <h2>Print the plan</h2>
+      <p class="muted">Pick the parts of the plan to print and the order they come in, then open the PDF for the warehouse floor.</p>
+      <form id="print-form" class="card">
+        <ol class="print-sections" id="print-sections"></ol>
+        <div class="form-row">
+          <label>First pack day <input name="from" type="date" required></label>
+          <label>Day sheets <input name="days" type="number" min="1" max="14" value="3" required></label>
+          <button type="submit" class="primary">Open PDF</button>
+        </div>
+        <p id="print-status" class="muted small" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <div id="tooltip" class="tooltip" hidden></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
