@@ -19,6 +19,14 @@ What the plan finds in the contest data (snapshot day Fri 11 Dec 2026):
 - **Re-promise 82 orders** (one Issue per customer). They are promised after Christmas, but the plan gets them there in time.
 - **Christmas is safe on stock; the promises are wrong.** The plan was tested hard. Every supplier as late as it has ever been: still 216. Every lot in the zones forecast to get damp thrown away: still 216. Both at once: still 216.
 
+![Plan view: 216 of 216 Christmas orders on the shelf in time with today's decisions, SCO's KPIs with their status, and the baskets packed each day](docs/images/plan.png)
+
+| Today's decisions, as SCO Issues | Next lot to ship, and why sooner lots were skipped |
+|---|---|
+| ![Decisions view: Pack early, one card per order, with a note field and Mark done](docs/images/decisions.png) | ![Lots view: lot PART004-20270104-01 ships; five lots that expire sooner are listed with the reason](docs/images/lots.png) |
+| **Warehouse humidity by zone** | **IRIS BI dashboard** |
+| ![Humidity view: forecast humidity per zone over four days, and the lots above their limit in each zone](docs/images/humidity.png) | ![IRIS BI dashboard Holiday Rush: Christmas orders by customer, supplier on-time, due state, zone humidity, expiry, revenue](docs/images/dashboard.png) |
+
 ## Quick start
 
 You need Docker (Docker Desktop, colima or Linux Docker) and about 6 GB of free memory.
@@ -186,6 +194,7 @@ data/                 our own dataset (see data/README.md)
 weather-replay/       recorded storm week and the small service that replays it
 web/                  the web page (static files served by IRIS)
 bi/                   connecting Tableau and building the supplier report
+docs/images/           the screenshots in this README
 tests/                checks against the raw CSV files
 ```
 
