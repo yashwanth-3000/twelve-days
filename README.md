@@ -68,6 +68,40 @@ python3 tests/check_web.py
 Each script prints one `PASS`/`FAIL` line per check and ends with `All checks passed`. The
 checks cover: lots 30, humidity 31, KPIs 78, plan 35, web page 9.
 
+### Or install with IPM
+
+The same application is an IPM package (`module.xml`), for an SCO Community Edition instance that
+is already running. IPM is not preinstalled on the SCO image, so install it in `%SYS` first and
+map it to `SC`. Open a terminal on the instance, for example with
+`docker exec -it <container> iris session IRIS -U %SYS`, then run:
+
+```
+set r=##class(%Net.HttpRequest).%New(),r.Server="pm.community.intersystems.com",r.SSLConfiguration="ISC.FeatureTracker.SSL.Config" do r.Get("/packages/zpm/latest/installer"),$system.OBJ.LoadStream(r.HttpResponse.Data,"c")
+zpm "enable -map -ns SC"
+zn "SC"
+zpm "install twelve-days"
+do ##class(TwelveDays.Setup.Package).Wait()
+```
+
+From a clone, use `zpm "load /path/to/twelve-days"` in place of `zpm "install twelve-days"`.
+IPM compiles the classes and copies the files. Then a setup process does what the Docker build
+does:
+
+- adds the two pinned Python wheels;
+- fetches and checks the contest dataset;
+- loads it into SC, **replacing the SC data that is there**;
+- builds the plan, cubes, KPIs and dashboard;
+- adds the weather feed to SCO's production.
+
+The setup runs in its own process because IPM keeps the locks of an install until the whole
+install ends. `Wait()` prints its log and ends with `Twelve Days: ready`. There is no replay
+container next to an IPM install, so the storm week is replayed from the package's own
+`weather-replay` folder.
+
+To verify: `zpm "list"` shows `twelve-days 1.0.0`, the web page opens at `/twelvedays/index.html`,
+and the checks above pass when given the instance's address as a second argument, for example
+`python3 tests/check_plan.py dataset http://localhost:52773`.
+
 ## Try it: a morning at the warehouse
 
 1. Open the **web page** and sign in. The scoreboard shows 216 of 216. Below it are the SCO KPIs and the baskets packed each day.
@@ -132,6 +166,7 @@ a recorded storm week (default), or live from Open-Meteo with `WEATHER_MODE=live
 | Docker | One `docker compose up -d --build` from a clean clone. The dataset is fetched at a pinned commit and checksum-verified, not committed. |
 | Embedded Python | The packing planner, humidity physics, Issue sync and PDF are all `[Language = python]` methods running inside IRIS. |
 | Build your own dataset | `data/`: warehouse zones and their winter temperatures, a humidity limit per part, and the zone of every lot. These are made up for this project and labelled as ours; see [data/README.md](data/README.md). Also `weather-replay/`: a recorded storm week (Open-Meteo archive for Harrisburg PA, 16-22 Dec 2025). |
+| IPM | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. |
 | Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), "organize widgets on a list, then print". The Print view lets the reader pick the plan's sections and their order, then builds a PDF for the warehouse floor (fpdf2, inside IRIS). |
 
 ## Project layout

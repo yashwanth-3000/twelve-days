@@ -6,7 +6,8 @@ Class TwelveDays.Setup.Production
 
 Parameter PRODUCTION = "SC.Core.BP.SCDefaultProduction";
 
-ClassMethod Run() As %Status
+/// <var>weatherURL</var>, when given, becomes the forecast operation's BaseURL.
+ClassMethod Run(weatherURL As %String = "") As %Status
 {
     try {
         set prod = ##class(Ens.Config.Production).%OpenId(..#PRODUCTION, , .sc)
@@ -14,6 +15,7 @@ ClassMethod Run() As %Status
         do ..AddItem(prod, "TwelveDays.Weather.PollService", "TwelveDays.Weather.PollService", "CallInterval", 3600, "Adapter")
         do ..AddItem(prod, "TwelveDays.Weather.HumidityProcess", "TwelveDays.Weather.HumidityProcess")
         do ..AddItem(prod, "TwelveDays.Weather.ForecastOperation", "TwelveDays.Weather.ForecastOperation")
+        if weatherURL '= "" do ..SetHostSetting(prod, "TwelveDays.Weather.ForecastOperation", "BaseURL", weatherURL)
         $$$ThrowOnError(prod.%Save())
         set sc = $$$OK
         if ##class(Ens.Director).IsProductionRunning() {
@@ -23,6 +25,21 @@ ClassMethod Run() As %Status
         set sc = ex.AsStatus()
     }
     return sc
+}
+
+ClassMethod SetHostSetting(prod As Ens.Config.Production, itemName As %String, name As %String, value As %String)
+{
+    for i = 1:1:prod.Items.Count() {
+        set item = prod.Items.GetAt(i)
+        continue:item.Name'=itemName
+        for j = 1:1:item.Settings.Count() {
+            set s = item.Settings.GetAt(j)
+            if (s.Name = name) && (s.Target = "Host") set s.Value = value return
+        }
+        set s = ##class(Ens.Config.Setting).%New()
+        set s.Name = name, s.Value = value, s.Target = "Host"
+        do item.Settings.Insert(s)
+    }
 }
 
 ClassMethod AddItem(prod As Ens.Config.Production, name As %String, className As %String, setting As %String = "", value As %String = "", target As %String = "Host")

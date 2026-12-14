@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="Cache" version="25">
+  <Document name="twelve-days.ZPM">
+    <Module>
+      <Name>twelve-days</Name>
+      <Version>1.0.0</Version>
+      <Description>Packing plan for the Christmas rush on InterSystems Supply Chain Orchestrator: which store orders reach the shelf by Christmas Eve, the decisions that get the rest there as SCO Issues, next-expiring lot API, warehouse humidity alerts, IRIS BI dashboard and a web page. Install into the SC namespace of SCO Community Edition 2026.1 (1.7.3).</Description>
+      <Keywords>supply chain,SCO,packing plan,humidity,IRIS BI,embedded python</Keywords>
+      <Packaging>module</Packaging>
+      <SourcesRoot>src</SourcesRoot>
+      <Resource Name="TwelveDays.PKG"/>
+      <FileCopy Name="data/" Target="${mgrdir}twelvedays/data/"/>
+      <FileCopy Name="dfi/" Target="${mgrdir}twelvedays/dfi/"/>
+      <FileCopy Name="kpi/" Target="${mgrdir}twelvedays/kpi/"/>
+      <FileCopy Name="web/" Target="${mgrdir}twelvedays/web/"/>
+      <FileCopy Name="weather-replay/" Target="${mgrdir}twelvedays/weather-replay/"/>
+      <FileCopy Name="docker/" Target="${mgrdir}twelvedays/docker/"/>
+      <Invoke Class="TwelveDays.Setup.Package" Method="Install" Phase="Activate" When="After" CheckStatus="1">
+        <Arg>${mgrdir}twelvedays/</Arg>
+      </Invoke>
+      <AfterInstallMessage>Twelve Days is installed. Its setup (contest dataset, plan, cubes, dashboard, weather feed) finishes in the background in about 2 minutes: do ##class(TwelveDays.Setup.Package).Wait() shows when. Then open /twelvedays/index.html and sign in with your SCO login.</AfterInstallMessage>
+    </Module>
+  </Document>
+</Export>

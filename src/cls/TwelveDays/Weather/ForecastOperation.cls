@@ -1,6 +1,8 @@
 /// Talks to the weather source. By default that is the replay service (weather-replay) at BaseURL,
 /// so Twelve Days works offline; WEATHER_MODE=live switches to the Open-Meteo forecast API.
-/// WEATHER_URL, when set, overrides the address in either mode.
+/// WEATHER_URL, when set, overrides the address in either mode. A BaseURL of the form
+/// file:///path/to/weather-replay/ replays the same recording without the service, in process
+/// (used by the IPM install, which has no replay container next to it).
 Class TwelveDays.Weather.ForecastOperation Extends Ens.BusinessOperation
 {
 
@@ -33,8 +35,17 @@ ClassMethod Download(baseURL As %String, latitude As %Numeric, longitude As %Num
         "hourly": "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation",
         "past_days": 1, "forecast_days": 7, "timezone": "America/New_York",
     })
-    with urllib.request.urlopen(f"{url}?{query}", timeout=20) as resp:
-        body = json.load(resp)
+    if url.startswith("file://"):
+        # The replay service's own code, loaded from its folder, so both paths give the same data.
+        import importlib.util
+        folder = urllib.parse.urlparse(url).path
+        spec = importlib.util.spec_from_file_location("twelvedays_weather_replay", os.path.join(folder, "server.py"))
+        replay = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(replay)
+        body = replay.replay(["temperature_2m", "relative_humidity_2m", "dew_point_2m", "precipitation"])
+    else:
+        with urllib.request.urlopen(f"{url}?{query}", timeout=20) as resp:
+            body = json.load(resp)
     source = body.get("source") or f"Open-Meteo forecast ({urllib.parse.urlparse(url).netloc})"
     return source + chr(1) + json.dumps(body)
 }

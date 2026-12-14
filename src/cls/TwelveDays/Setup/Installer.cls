@@ -1,15 +1,18 @@
 /// Builds a ready-to-use Twelve Days instance on a fresh SCO Community Edition image.
-/// Called once from docker/iris.script at image build time; safe to re-run.
+/// Called from docker/iris.script at image build time, and by TwelveDays.Setup.Package when the
+/// IPM package is installed; safe to re-run.
 Class TwelveDays.Setup.Installer
 {
 
-/// Entry point. <var>root</var> is the folder the repository was copied to.
-ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
+/// Entry point. <var>root</var> is the folder the repository was copied to, with the dataset in
+/// root/dataset. <var>loadData</var> 0 keeps the SC data already loaded instead of replacing it
+/// with the contest dataset. <var>weatherURL</var> sets where the forecast comes from.
+ClassMethod Run(root As %String = "/opt/twelvedays", loadData As %Boolean = 1, weatherURL As %String = "") As %Status
 {
     set sc = $$$OK
     try {
         set dataset = ##class(%File).NormalizeDirectory(root_"/dataset")
-        $$$ThrowOnError(..LoadContestData(dataset))
+        if loadData $$$ThrowOnError(..LoadContestData(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.DataFixes).Apply(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.DataCheck).Run(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.OwnData).Load(##class(%File).NormalizeDirectory(root_"/data")))
@@ -17,8 +20,8 @@ ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
         write !, "Packing plan: ", ##class(TwelveDays.Plan.Packing).Run(), !
         $$$ThrowOnError(##class(TwelveDays.Setup.Analytics).Run(root))
         $$$ThrowOnError(##class(TwelveDays.Setup.Dashboards).Run(root))
-        $$$ThrowOnError(##class(TwelveDays.Setup.WebApps).Run())
-        $$$ThrowOnError(##class(TwelveDays.Setup.Production).Run())
+        $$$ThrowOnError(##class(TwelveDays.Setup.WebApps).Run(root))
+        $$$ThrowOnError(##class(TwelveDays.Setup.Production).Run(weatherURL))
     } catch ex {
         set sc = ex.AsStatus()
     }

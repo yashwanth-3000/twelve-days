@@ -2,7 +2,8 @@
 Class TwelveDays.Setup.WebApps
 {
 
-ClassMethod Run() As %Status
+/// <var>root</var> is the folder holding web/.
+ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
 {
     new $namespace
     set $namespace = "%SYS"
@@ -18,7 +19,7 @@ ClassMethod Run() As %Status
     // The page is static files only: it holds no data. Every number it shows comes from the
     // password-protected APIs (ours and SCO's), called with the login the user types into it.
     kill p
-    set p("Path") = "/opt/twelvedays/web/"
+    set p("Path") = ##class(%File).NormalizeDirectory(root_"/web")
     set p("NameSpace") = "SC"
     set p("AutheEnabled") = 64          // unauthenticated: anyone may load the page, not the data
     set p("ServeFiles") = 1
