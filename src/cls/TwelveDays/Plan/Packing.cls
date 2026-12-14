@@ -41,6 +41,48 @@ Parameter HORIZON = "2027-01-31";
 /// Days the warehouse does not pack.
 Parameter CLOSED = "2026-12-25,2027-01-01";
 
+/// Lock taken around a re-plan; readers of the plan take it shared, so they never see a plan
+/// that is half written.
+Parameter LOCK = "^TwelveDays.Plan";
+
+/// Plans again from the current SCO data and brings everything built on the plan in step: the
+/// cubes behind the KPIs and dashboard (all of them, so the KPIs follow new SCO data too) and the
+/// decision Issues. One re-plan at a time: POST /plan/refresh and the hourly humidity job can ask
+/// at once, and the second waits up to <var>wait</var> seconds, then throws an exception named Busy.
+/// Returns {"summary", "issues"} as JSON.
+ClassMethod Replan(wait As %Integer = 60) As %String
+{
+    lock +@..#LOCK:wait
+    if '$test throw ##class(%Exception.General).%New("Busy", , , "another re-plan is running; try again in a minute")
+    try {
+        do ##class(TwelveDays.Util.Lookup).Clear()
+        set summary = ..Run()
+        set cubes = ##class(TwelveDays.Setup.Analytics).#CUBES
+        for i = 1:1:$length(cubes, ",") {
+            $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube($piece(cubes, ",", i), 0, 0))
+        }
+        set issues = ##class(TwelveDays.Plan.Decisions).Raise()
+        lock -@..#LOCK
+    } catch ex {
+        lock -@..#LOCK
+        throw ex
+    }
+    return {"summary": ({}.%FromJSON(summary)), "issues": ({}.%FromJSON(issues))}.%ToJSON()
+}
+
+/// Waits up to <var>wait</var> seconds for any re-plan to finish and keeps it from starting until
+/// EndRead() is called. Returns 0 if the re-plan did not finish in time.
+ClassMethod BeginRead(wait As %Integer = 30) As %Boolean
+{
+    lock +@..#LOCK#"S":wait
+    return $test
+}
+
+ClassMethod EndRead()
+{
+    lock -@..#LOCK#"S"
+}
+
 /// Runs the plan, stores PlanOrder, PlanReceipt, PlanDay, PlanPick and PlanPack, and returns a JSON summary.
 ClassMethod Run() As %String [ Language = python ]
 {

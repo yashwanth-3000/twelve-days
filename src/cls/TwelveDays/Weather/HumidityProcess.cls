@@ -25,9 +25,8 @@ Method OnRequest(request As TwelveDays.Weather.RefreshRequest, Output response A
     set result = ##class(TwelveDays.Humidity.Zones).Evaluate(request.locationId, from)
     $$$LOGINFO("Stored "_stored_" weather hours, "_zones_" zone hours; issues: "_result)
 
-    set plan = ##class(TwelveDays.Plan.Packing).Run()
-    $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube("TwelveDaysPlan", 0, 0))
-    $$$LOGINFO("Packing plan: "_plan_"; decisions: "_##class(TwelveDays.Plan.Decisions).Raise())
+    // Plan again with the new forecast; waits for a re-plan asked for on the web page to finish.
+    $$$LOGINFO("Packing plan: "_##class(TwelveDays.Plan.Packing).Replan(300))
     return $$$OK
 }
 

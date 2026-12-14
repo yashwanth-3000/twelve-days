@@ -30,26 +30,15 @@ ClassMethod DefineKPIs(dir As %String) As %Status
     set rs = ##class(%File).FileSetFunc(dir, "*.json")
     while rs.%Next() {
         set def = ##class(%DynamicObject).%FromJSONFile(rs.Name)
-        set exists = (..Call("GET", "/kpi/definitions/"_def.name).StatusCode = 200)
-        set resp = $select(exists: ..Call("PUT", "/kpi/definitions/"_def.name, def),
-                           1: ..Call("POST", "/kpi/definitions", def))
-        if resp.StatusCode '= 200 {
-            return $$$ERROR($$$GeneralError, "KPI "_def.name_" rejected ("_resp.StatusCode_"): "_resp.Data.Read(500))
+        set exists = (##class(TwelveDays.Util.SCO).Call("GET", "scbi", "/kpi/definitions/"_def.name) = 200)
+        set status = $select(exists: ##class(TwelveDays.Util.SCO).Call("PUT", "scbi", "/kpi/definitions/"_def.name, def, .result),
+                             1: ##class(TwelveDays.Util.SCO).Call("POST", "scbi", "/kpi/definitions", def, .result))
+        if (status '= 200) && (status '= 201) {
+            return $$$ERROR($$$GeneralError, "KPI "_def.name_" rejected ("_status_"): "_$select($isobject($get(result)): result.%ToJSON(), 1: ""))
         }
         write !, "KPI ", $select(exists: "updated", 1: "created"), ": ", def.name
     }
     return $$$OK
-}
-
-ClassMethod Call(method As %String, path As %String, body As %DynamicObject = "") As %Net.HttpResponse
-{
-    set req = ##class(%Net.HttpRequest).%New()
-    set req.Server = "localhost", req.Port = 52773
-    set req.Username = "SuperUser", req.Password = "SYS"
-    set req.ContentType = "application/json"
-    if $isobject(body) do req.EntityBody.Write(body.%ToJSON())
-    $$$ThrowOnError(req.Send(method, "/api/SC/scbi/v1"_path))
-    return req.HttpResponse
 }
 
 }

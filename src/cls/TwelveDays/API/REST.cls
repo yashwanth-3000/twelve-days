@@ -58,6 +58,7 @@ ClassMethod Humidity() As %Status
 /// for its next scheduled run. The refresh runs in the production; GET /humidity shows the result.
 ClassMethod RefreshHumidity() As %Status
 {
+    if '$system.Security.Check("SC_Data_API", "WRITE") return ..Reply(403, {"error": "a forecast refresh needs SC_Data_API:WRITE, the right to change SCO data"})
     $$$ThrowOnError(##class(Ens.Director).CreateBusinessService("TwelveDays.Weather.PollService", .service))
     $$$ThrowOnError(service.ProcessInput(##class(Ens.StringContainer).%New()))
     return ..Reply(202, {"status": "refresh started", "check": "/api/twelvedays/v1/humidity"})
@@ -71,18 +72,30 @@ ClassMethod Plan() As %Status
     if (outcome '= "") && ($listfind($listbuild("OnShelf", "ShipEarly", "Misses", "AfterChristmas"), outcome) = 0) {
         return ..Reply(400, {"error": "outcome must be OnShelf, ShipEarly, Misses or AfterChristmas"})
     }
-    return ..Reply(200, {}.%FromJSON(##class(TwelveDays.Plan.Report).Build(outcome, customer)))
+    if '##class(TwelveDays.Plan.Packing).BeginRead() return ..Busy()
+    try {
+        set report = ##class(TwelveDays.Plan.Report).Build(outcome, customer)
+    } catch ex {
+        do ##class(TwelveDays.Plan.Packing).EndRead()
+        throw ex
+    }
+    do ##class(TwelveDays.Plan.Packing).EndRead()
+    return ..Reply(200, {}.%FromJSON(report))
 }
 
 /// POST /plan/refresh
-/// Plans again from the current SCO data and brings the decision Issues in step. Takes about a second.
+/// Plans again from the current SCO data, rebuilds the cubes behind the KPIs and brings the
+/// decision Issues in step. Takes a few seconds. Answers 409 if a re-plan is already running.
 ClassMethod RefreshPlan() As %Status
 {
-    set summary = {}.%FromJSON(##class(TwelveDays.Plan.Packing).Run())
-    // Keep the plan cube (and the ChristmasOrdersOnShelf KPI built on it) in step with the new plan.
-    $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube("TwelveDaysPlan", 0, 0))
-    set issues = {}.%FromJSON(##class(TwelveDays.Plan.Decisions).Raise())
-    return ..Reply(200, {"summary": (summary), "issues": (issues)})
+    if '$system.Security.Check("SC_Data_API", "WRITE") return ..Reply(403, {"error": "re-planning needs SC_Data_API:WRITE, the right to change SCO data"})
+    try {
+        set result = ##class(TwelveDays.Plan.Packing).Replan(5)
+    } catch ex {
+        if ex.Name = "Busy" return ..Reply(409, {"error": "another re-plan is running; try again in a minute"})
+        throw ex
+    }
+    return ..Reply(200, {}.%FromJSON(result))
 }
 
 /// GET /plan/day/{day}
@@ -90,7 +103,14 @@ ClassMethod RefreshPlan() As %Status
 ClassMethod PlanDay(day As %String) As %Status
 {
     if '..IsDay(day) return ..Reply(400, {"error": "day must be a real date, YYYY-MM-DD"})
-    set json = ##class(TwelveDays.Plan.Report).Day(day)
+    if '##class(TwelveDays.Plan.Packing).BeginRead() return ..Busy()
+    try {
+        set json = ##class(TwelveDays.Plan.Report).Day(day)
+    } catch ex {
+        do ##class(TwelveDays.Plan.Packing).EndRead()
+        throw ex
+    }
+    do ##class(TwelveDays.Plan.Packing).EndRead()
     if json = "" return ..Reply(404, {"error": "no packing on this day in the plan", "day": (day)})
     return ..Reply(200, {}.%FromJSON(json))
 }
@@ -113,7 +133,14 @@ ClassMethod PlanSheet() As %Status
     }
     if '..IsDay(from) return ..Reply(400, {"error": "from must be a real date, YYYY-MM-DD"})
     if (days '? 1.2N) || (days < 1) || (days > 14) return ..Reply(400, {"error": "days must be a whole number from 1 to 14"})
-    set pdf = ##class(TwelveDays.Plan.Sheet).Build(sections, from, days)
+    if '##class(TwelveDays.Plan.Packing).BeginRead() return ..Busy()
+    try {
+        set pdf = ##class(TwelveDays.Plan.Sheet).Build(sections, from, days)
+    } catch ex {
+        do ##class(TwelveDays.Plan.Packing).EndRead()
+        throw ex
+    }
+    do ##class(TwelveDays.Plan.Packing).EndRead()
     set %response.ContentType = "application/pdf"
     set %response.CharSet = ""
     set %response.NoCharSetConvert = 1
@@ -132,9 +159,26 @@ ClassMethod IsDay(day As %String) As %Boolean
     return ($extract(day, 1, 4) >= 2000) && ($extract(day, 1, 4) <= 2100)
 }
 
+ClassMethod Busy() As %Status
+{
+    return ..Reply(503, {"error": "the plan is being rebuilt; try again in a few seconds"})
+}
+
+/// The web application lets any signed-in user read SCO's tables (it grants %DB_SC), so the
+/// right to use this API is checked here, the same one SCO's data API asks for: SC_Data_API:READ.
+/// Endpoints that change SCO data check SC_Data_API:WRITE themselves.
+ClassMethod OnPreDispatch(pUrl As %String, pMethod As %String, ByRef pContinue As %Boolean) As %Status
+{
+    if (pMethod '= "OPTIONS") && '$system.Security.Check("SC_Data_API", "READ") {
+        set pContinue = 0
+        do ..Reply(403, {"error": "this API needs SC_Data_API:READ, the right to read SCO data"})
+    }
+    return $$$OK
+}
+
 ClassMethod Reply(status As %Integer, body As %DynamicObject) As %Status
 {
-    set %response.Status = status_" "_$case(status, 200: "OK", 202: "Accepted", 400: "Bad Request", 404: "Not Found", : "Error")
+    set %response.Status = status_" "_$case(status, 200: "OK", 202: "Accepted", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 503: "Service Unavailable", : "Error")
     write body.%ToJSON()
     return $$$OK
 }
