@@ -9,4 +9,5 @@ zn "SC"
 set sc=##class(Ens.Director).StopProduction(60,1) if 'sc { write !,"Stop production: ",$system.Status.GetErrorText(sc) }
 set sc=$system.OBJ.LoadDir("/opt/twelvedays/src/cls","ck",.err,1) if 'sc { write !,"LOAD FAILED: ",$system.Status.GetErrorText(sc) do $system.Process.Terminate(,1) }
 set sc=##class(TwelveDays.Setup.Installer).Run("/opt/twelvedays") if 'sc { write !,"SETUP FAILED: ",$system.Status.GetErrorText(sc) do $system.Process.Terminate(,1) }
+set sc=##class(TwelveDays.Setup.WebApps).Root() if 'sc { write !,"ROOT PAGE: ",$system.Status.GetErrorText(sc) }
 halt

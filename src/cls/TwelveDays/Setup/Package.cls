@@ -77,7 +77,7 @@ ClassMethod Setup(root As %String, loadData As %Boolean, parent As %Integer)
         $$$ThrowOnError(..FetchDataset(root_"docker/dataset.sha256", root_"dataset/"))
         $$$ThrowOnError(..EnableAnalytics())
         $$$ThrowOnError(##class(TwelveDays.Setup.Installer).Run(root, loadData, "file://"_root_"weather-replay/"))
-        write !, "Twelve Days: ready at /twelvedays/index.html", !
+        write !, "Twelve Days: ready at /twelvedays/", !
     } catch ex {
         set sc = ex.AsStatus()
         write !, "Twelve Days setup failed: ", $system.Status.GetErrorText(sc), !
