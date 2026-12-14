@@ -2,6 +2,11 @@
 
 **The packing plan for the run-up to Christmas, built on InterSystems Supply Chain Orchestrator.**
 
+**TL;DR** Twelve Days plans every open basket order day by day from SCO's own data. It finds that all
+216 orders wanted by Christmas Eve can reach the shelf in time if 12 are packed early and 82 promises
+are corrected, and it puts those decisions into SCO as Issues. A live weather forecast becomes a
+humidity risk per warehouse zone, also as SCO Issues. One `docker compose up -d --build` installs it all.
+
 CrunchCo ships holiday gift baskets to 10 store customers. Twelve Days reads its orders, inventory lots,
 purchase orders and shipments from SCO and plans, day by day, when every open basket can be
 packed and when its order reaches the store shelf. Then it gives Sam, the warehouse manager, the
@@ -19,6 +24,18 @@ What the plan finds in the contest data (snapshot day Fri 11 Dec 2026):
 - **Re-promise 82 orders** (one Issue per customer). They are promised after Christmas, but the plan gets them there in time.
 - **Christmas is safe on stock; the promises are wrong.** The plan was tested hard. Every supplier as late as it has ever been: still 216. Every lot in the zones forecast to get damp thrown away: still 216. Both at once: still 216.
 
+What it does that SCO alone does not:
+
+- **A plan, not a dashboard.** It simulates packing day by day (capacity, inbound receipts, 4-day
+  trip to the store) and says which order lands when, not only which order is late.
+- **Decisions you can act on, kept in step.** Each re-plan updates the Issues it raised. An Issue a
+  person closed stays closed, with their note, even when the plan would raise it again.
+- **Stress-tested.** The same plan is re-run with every supplier as late as it has ever been, and
+  with the damp lots thrown away, so "216" is a tested number.
+- **Weather inside the warehouse.** The outdoor dew point gives the relative humidity in each zone
+  at that zone's own temperature. A lot is at risk only when its zone stays above the part's limit
+  for 3 hours in a row.
+
 ![Plan view: 216 of 216 Christmas orders on the shelf in time with today's decisions, SCO's KPIs with their status, and the baskets packed each day](docs/images/plan.png)
 
 | Today's decisions, as SCO Issues | Next lot to ship, and why sooner lots were skipped |
@@ -29,7 +46,8 @@ What the plan finds in the contest data (snapshot day Fri 11 Dec 2026):
 
 ## Quick start
 
-You need Docker (Docker Desktop, colima or Linux Docker) and about 6 GB of free memory.
+You need Docker (Docker Desktop, colima or Linux Docker) and about 6 GB of free memory. With
+colima, clone under your home folder, because colima shares only `$HOME` with its VM.
 
 ```bash
 git clone https://github.com/yashwanth-3000/twelve-days.git
@@ -73,6 +91,9 @@ python3 tests/check_plan.py dataset
 python3 tests/check_web.py
 python3 tests/check_bi_views.py dataset
 ```
+
+The checks write to SCO, as a user would: they plan again, refresh the forecast, and close and
+reopen one Issue. Run them on a test instance, not on data you care about.
 
 Each script prints one `PASS`/`FAIL` line per check and ends with `All checks passed`. The
 checks cover: lots 30, humidity 31, KPIs 78, plan 35, web page 9, BI views 23.
@@ -144,6 +165,7 @@ number alone says little. What matters is how much water the air carries (its de
 warmed to each zone's own temperature. The plan computes that with the Magnus formula. A zone is at
 risk when a stored lot sits above its own humidity limit for 3 hours or more. The weather comes from
 a recorded storm week (default), or live from Open-Meteo with `WEATHER_MODE=live docker compose up -d`.
+Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## The plan and its decisions
 
@@ -170,14 +192,21 @@ a recorded storm week (default), or live from Open-Meteo with `WEATHER_MODE=live
 
 ## Bonus points
 
-| Bonus | What we did |
-|---|---|
-| Docker | One `docker compose up -d --build` from a clean clone. The dataset is fetched at a pinned commit and checksum-verified, not committed. |
-| Embedded Python | The packing planner, humidity physics, Issue sync and PDF are all `[Language = python]` methods running inside IRIS. |
-| Build your own dataset | `data/`: warehouse zones and their winter temperatures, a humidity limit per part, and the zone of every lot. These are made up for this project and labelled as ours; see [data/README.md](data/README.md). Also `weather-replay/`: a recorded storm week (Open-Meteo archive for Harrisburg PA, 16-22 Dec 2025). |
-| IPM | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. |
-| BI visualization (Tableau) | SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, plan, decisions, lots, zone humidity), read live by Tableau Desktop over JDBC with the driver inside the SCO image. Connection steps and the report "pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call": [bi/README.md](bi/README.md). |
-| Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), "organize widgets on a list, then print". The Print view lets the reader pick the plan's sections and their order, then builds a PDF for the warehouse floor (fpdf2, inside IRIS). |
+| Bonus Title | Proof | Added |
+|---|---|---|
+| Complete the Survey | Filled in by the author. | |
+| Build Your Own Dataset | `data/`: warehouse zones and their winter temperatures, a humidity limit per part, and the zone of every lot. Made up for this project and labelled as ours; see [data/README.md](data/README.md). Also `weather-replay/`: a recorded storm week (Open-Meteo archive for Harrisburg PA, 16-22 Dec 2025, CC BY 4.0). | + |
+| Docker Container Usage | One `docker compose up -d --build` from a clean clone. The dataset is fetched at a pinned commit and checksum-verified, not committed. | + |
+| IPM Package Deployment | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. | + |
+| Online Demo | | |
+| Embedded Python | The packing planner, humidity physics, Issue sync and PDF are all `[Language = python]` methods running inside IRIS. | + |
+| Business Intelligence Visualization | IRIS BI: six cubes, eight SCO Business KPIs and the dashboard *Holiday Rush*. Tableau: SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, plan, decisions, lots, zone humidity), read live over JDBC with the driver inside the SCO image, and the report "pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call": [bi/README.md](bi/README.md). | + |
+| Implement InterSystems Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), "organize widgets on a list, then print". The Print view lets the reader pick the plan's sections and their order, then builds a PDF for the warehouse floor (fpdf2, inside IRIS). | + |
+| Find a bug in Supply Chain Orchestrator (first) | | |
+| Find a bug in Supply Chain Orchestrator (second) | | |
+| First Article on Developer Community | | |
+| Second Article On DC | | |
+| Video | | |
 
 ## Project layout
 

@@ -1,6 +1,6 @@
 {
   "name": "ChristmasOrdersOnShelf",
-  "label": "Christmas orders on the shelf by 24 Dec",
+  "label": "Christmas orders on the shelf by 24 Dec, before decisions",
   "description": "Share of open orders wanted by Christmas Eve that the packing plan gets on the shelf in time, as the orders stand (before ship-early decisions)",
   "type": "DeepSee",
   "baseObject": "SalesOrder",

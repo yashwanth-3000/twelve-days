@@ -29,6 +29,7 @@ ClassMethod Build(locationId As %String = "LOC-WARE-001") As %String [ Language 
                   "SELECT uid, status, severity, urgency, description FROM SC_Data.Issue "
                   "WHERE uid %STARTSWITH 'HUMIDITY-' AND impactedObjectId = ?", locationId)}
 
+    min_hours = int(zones_cls._GetParameter("MINHOURS"))
     zones = []
     for zone, name, temp, desc in iris.sql.exec(
             "SELECT zone, name, winterTempC, description FROM TwelveDays_Data.Zone WHERE locationId = ? ORDER BY winterTempC",
@@ -38,6 +39,16 @@ ClassMethod Build(locationId As %String = "LOC-WARE-001") As %String [ Language 
             "WHERE zone = ? AND forecastHour >= ? AND forecastHour < ? ORDER BY forecastHour", zone, s, e)]
         peak = max(hours, key=lambda x: x[1]) if hours else None
         risky = [h for h in hours if h[2] > 0]
+
+        def damp_from(limit):
+            """First hour of the first stretch of at least MINHOURS hours above limit, or None."""
+            run = []
+            for h, rh, _ in hours:
+                run = run + [h] if rh > limit else []
+                if len(run) >= min_hours:
+                    return run[0]
+            return None
+
         lots = []
         for lot, product, pname, qty, expires, limit, effect in iris.sql.exec(
                 "SELECT i.lotNumber, i.productId, p.name, i.quantity, i.expirationDate, h.maxHumidity, h.effect "
@@ -45,8 +56,8 @@ ClassMethod Build(locationId As %String = "LOC-WARE-001") As %String [ Language 
                 "JOIN SC_Data.Product p ON p.uid = i.productId "
                 "JOIN TwelveDays_Data.HumidityLimit h ON h.productId = i.productId "
                 "WHERE z.zone = ? AND i.quantity > 0 ORDER BY h.maxHumidity, i.expirationDate", zone):
-            if peak and peak[1] > limit:
-                first = next(h[0] for h in hours if h[1] > limit)
+            first = damp_from(limit)
+            if first:
                 lots.append({"lotNumber": lot, "productId": product, "name": pname,
                              "quantity": int(float(qty)), "expires": str(expires)[:10],
                              "maxHumidity": int(limit), "effect": effect, "aboveLimitFrom": first})

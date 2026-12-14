@@ -53,6 +53,16 @@ def read_csv(path, encoding="utf-8"):
         return list(csv.DictReader(f))
 
 
+def damp_stretch(values, limit):
+    """True if the humidity is above limit for at least MIN_HOURS hours in a row."""
+    run = 0
+    for v in values:
+        run = run + 1 if v > limit else 0
+        if run >= MIN_HOURS:
+            return True
+    return False
+
+
 def expected(first=START):
     """Per zone, over [first, END). The API window starts at START; the cube and KPIs also hold
     the MIN_HOURS hours before it, so a damp stretch already under way is seen."""
@@ -90,7 +100,7 @@ def expected(first=START):
         out[zone] = {
             "peak": peak,
             "hoursAtRisk": len(risky),
-            "lotsAtRisk": sum(1 for lim in in_zone.get(zone, []) if peak > lim),
+            "lotsAtRisk": sum(1 for lim in in_zone.get(zone, []) if damp_stretch([v for _, v, _ in series], lim)),
             "issue": f"HUMIDITY-{zone}-{issue_start:%Y%m%d}" if issue_start else None,
         }
     return out

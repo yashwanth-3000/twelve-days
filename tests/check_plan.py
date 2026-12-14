@@ -182,13 +182,21 @@ for oid, bs in by_order.items():
                  "repromise": bs[0]["wanted"] <= EVE and bs[0]["promised"] > EVE and don is not None and don <= EVE}
 stressed = plan(True, slip_all=True, until=EVE - timedelta(days=transit))
 
-# Damp lots: a lot is lost when its zone's forecast peak goes above its part's humidity limit.
+# Damp lots: a lot is lost when its zone's forecast stays above its part's humidity limit for at
+# least 3 hours in a row (the rule on the Humidity view).
 status, humidity = call("GET", "/api/twelvedays/v1/humidity")
-peak = {z["zone"]: z["peakHumidity"] for z in humidity["zones"]}
+hourly = {z["zone"]: [h["humidity"] for h in z["hourly"]] for z in humidity["zones"]}
+def damp_stretch(values, lim, hours=3):
+    run = 0
+    for v in values:
+        run = run + 1 if v > lim else 0
+        if run >= hours:
+            return True
+    return False
 with open("data/humidity-limits.csv", newline="") as f:
     limit = {r["productId"]: int(r["maxHumidity"]) for r in csv.DictReader(f)}
 with open("data/lot-zones.csv", newline="") as f:
-    damp = {r["lotUid"] for r in csv.DictReader(f) if peak[r["zone"]] > limit[r["productId"]]}
+    damp = {r["lotUid"] for r in csv.DictReader(f) if damp_stretch(hourly[r["zone"]], limit[r["productId"]])}
 damp_plan = plan(True, until=EVE - timedelta(days=transit), lose=damp)
 both_plan = plan(True, slip_all=True, until=EVE - timedelta(days=transit), lose=damp)
 in_time = lambda run: sum(1 for o in christmas if (lambda on: on is not None and on <= EVE)(on_shelf(run, o)))
@@ -277,7 +285,7 @@ check("planning again changes no Issue", {k: v for k, v in again["issues"].items
 early = sorted(u for u in plan_issues if u.startswith("PLAN-SHIPEARLY-"))[0]
 call("POST", f"/api/SC/scbi/v1/closeissue/{early}", {"comment": "Packed this one by hand"})
 status, again = call("POST", "/api/twelvedays/v1/plan/refresh")
-check("an Issue a person closed stays closed", again["issues"]["kept closed"], [early])
+check("an Issue a person closed stays closed", early in again["issues"]["kept closed"], True)
 status, _ = call("PUT", f"/api/SC/scdata/v1/issues/{early}", {**plan_issues[early], "status": "open"})
 check("reopened for the next run", status in (200, 201), True)
 

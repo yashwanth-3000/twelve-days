@@ -43,6 +43,12 @@
     return Number(v).toLocaleString("en-US", { maximumFractionDigits: digits || 0, minimumFractionDigits: digits || 0 });
   }
   function usd(v) { return v == null ? NDASH : "$" + num(v, 0); }
+  // A share as a percentage: whole when it is whole, else to one decimal (89.5%).
+  function pctText(v) {
+    if (v == null) return NDASH;
+    var r = Math.round(Number(v) * 10) / 10;
+    return num(r, r % 1 ? 1 : 0) + "%";
+  }
   function parseDay(s) { var p = String(s).slice(0, 10).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function dayName(s, withWeekday) {
     if (!s) return NDASH;
@@ -81,9 +87,10 @@
     return fetch(path, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
       .then(function (r) {
         if (r.status === 401) { signOut("Your login was not accepted. Sign in again."); throw new Error("not signed in"); }
-        if (opts.blob) return r.ok ? r.blob() : r.json().then(function (e) { throw new Error(e.error || r.statusText); });
+        if (opts.blob && r.ok) return r.blob();
         return r.text().then(function (t) {
-          var body = t ? JSON.parse(t) : {};
+          var body;
+          try { body = t ? JSON.parse(t) : {}; } catch (e) { body = { error: r.status + " " + r.statusText }; }
           if (!r.ok && !opts.allowError) throw new Error(body.error || body.summary || (r.status + " " + r.statusText));
           if (opts.allowError) return { status: r.status, body: body };
           return body;
@@ -154,6 +161,12 @@
   }
 
   // ---------------------------------------------------------------- KPIs
+  // SCO rounds a percentage KPI's value; the status is judged on the exact share when SCO gives
+  // the numerator and denominator, so 89.5% is not called "On target" against a 90% threshold.
+  function kpiExact(v) {
+    var d = v.details;
+    return d && Number(d.baseValue) > 0 ? 100 * Number(d.rawValue) / Number(d.baseValue) : v.value;
+  }
   function kpiStatus(def, value) {
     var watch = Number(def.watchingThreshold), warn = Number(def.warningThreshold);
     if (value == null || watch === warn) return { cls: "none", text: "No threshold" };
@@ -166,10 +179,11 @@
     return Promise.all([api(SCO_BI + "/kpi/definitions/" + name), api(SCO_BI + "/kpi/values/" + name)]).then(function (r) {
       var def = r[0], v = (r[1].values || [])[0] || {};
       var pct = def.deepseeKpiSpec && def.deepseeKpiSpec.valueType === "percentage";
-      var st = kpiStatus(def, v.value);
+      var exact = pct ? kpiExact(v) : v.value;
+      var st = kpiStatus(def, exact);
       var detail = pct && v.details ? num(v.details.rawValue) + " of " + num(v.details.baseValue) : "";
       return "<div class='kpi' title='" + esc(def.description) + "'><div class='label'>" + esc(def.label) + "</div>" +
-        "<div class='value'>" + (v.value == null ? NDASH : num(v.value) + (pct ? "%" : "")) + "</div>" +
+        "<div class='value'>" + (v.value == null ? NDASH : pct ? pctText(exact) : num(v.value)) + "</div>" +
         "<span class='status " + st.cls + "'><i></i>" + st.text + "</span>" +
         (detail ? " <span class='detail'>" + detail + "</span>" : "") + "</div>";
     }).catch(function (e) {
@@ -187,8 +201,8 @@
       $("steps").innerHTML =
         "<li><b>" + num(s.asPromised) + "</b><span>promised in time today</span></li>" +
         "<li><b>" + num(s.plan) + "</b><span>in time as the orders stand: the plan packs them when they are due</span></li>" +
-        "<li class='final'><b>" + num(s.withDecisions) + "</b><span>in time after " + num(s.shipEarly) + " orders are packed early and " +
-        num(s.repromise) + " re-promised</span></li>";
+        "<li class='final'><b>" + num(s.withDecisions) + "</b><span>in time after " + num(s.shipEarly) + " orders are packed early, and " +
+        num(s.repromise) + " orders promised after Christmas can be re-promised for Christmas Eve</span></li>";
       drawDays(p);
       drawOrderChips(p);
       drawOrders(p);
@@ -334,15 +348,15 @@
       var h = "";
       GROUPS.forEach(function (g) {
         var list = mine.filter(function (i) { return i.uid.indexOf(g[0]) === 0; })
-          .sort(function (a, b) { return (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) || b.urgency - a.urgency; });
-        var open = list.filter(function (i) { return i.status === "open"; }).length;
+          .sort(function (a, b) { return (a.status === "closed" ? 1 : 0) - (b.status === "closed" ? 1 : 0) || a.urgency - b.urgency; });
+        var open = list.filter(function (i) { return i.status !== "closed"; }).length;
         h += "<section class='decision-group'><h3>" + esc(g[1]) + " <span class='badge'>" + open + " open of " + list.length + "</span></h3>" +
           "<p class='muted small'>" + esc(g[2]) + "</p>";
         if (!list.length) h += "<p class='muted'>None today.</p>";
         list.forEach(function (i) {
-          var closed = i.status !== "open";
+          var closed = i.status === "closed";
           h += "<div class='card decision" + (closed ? " closed" : "") + "'><p>" + esc(i.description) + "</p>" +
-            "<span class='badge " + (closed ? "" : "open") + "'>" + (closed ? "done" : "open") + "</span>" +
+            "<span class='badge " + (closed ? "" : "open") + "'>" + (closed ? "done" : esc(i.status)) + "</span>" +
             "<span class='meta'>" + esc(i.impactedObjectType) + " " + esc(i.impactedObjectId) + " " + MIDDOT + " urgency " + esc(i.urgency) +
             (closed && i.resolutionNote ? " " + MIDDOT + " note: " + esc(i.resolutionNote) : "") + "</span>" +
             (closed ? "" : "<form data-uid='" + esc(i.uid) + "'><input name='note' placeholder='Note for SCO, e.g. who did it' aria-label='Note'>" +
@@ -380,21 +394,23 @@
           "' y='" + (H - 6) + "' text-anchor='middle'>" + t + "%</text>";
       });
       vals.forEach(function (v, i) {
-        var y = i * rowH + 6, st = kpiStatus(def, v.value);
+        var y = i * rowH + 6, st = kpiStatus(def, kpiExact(v));
         svg += "<text x='" + (left - 8) + "' y='" + (y + 15) + "' text-anchor='end' style='fill:var(--ink)'>" + esc(v.label) + "</text>" +
           "<rect x='" + left + "' y='" + y + "' width='" + (x(v.value) - left) + "' height='" + (rowH - 10) + "' rx='2' fill='" +
           (st.cls === "ok" ? "var(--series-1)" : st.cls === "watch" ? "var(--warning)" : "var(--critical)") + "'/>" +
-          "<text class='value-label' x='" + (x(v.value) + 4) + "' y='" + (y + 15) + "'>" + num(v.value) + "%</text>";
+          "<text class='value-label' x='" + (x(v.value) + 4) + "' y='" + (y + 15) + "'>" + pctText(kpiExact(v)) + "</text>";
       });
-      [def.watchingThreshold, def.warningThreshold].forEach(function (t, i) {
+      // Thresholds come from SCO's KPI definition; Number() keeps anything else out of the page.
+      var watchAt = Number(def.watchingThreshold), warnAt = Number(def.warningThreshold);
+      [watchAt, warnAt].forEach(function (t) {
         svg += "<line class='ref' x1='" + x(t) + "' x2='" + x(t) + "' y1='0' y2='" + (H - 20) + "'/>";
       });
-      $("supplier-chart").innerHTML = svg + "</svg><p class='small muted'>Dashed lines: on target from " + def.watchingThreshold +
-        "%, act below " + def.warningThreshold + "%.</p>";
+      $("supplier-chart").innerHTML = svg + "</svg><p class='small muted'>Dashed lines: on target from " + num(watchAt) +
+        "%, act below " + num(warnAt) + "%.</p>";
       $("supplier-table").innerHTML = table(["Supplier", { label: "On time", num: 1 }, { label: "Shipments", num: 1 }, { label: "On-time rate", num: 1 }, "Status"],
         vals.map(function (v) {
-          var st = kpiStatus(def, v.value);
-          return [esc(v.label), num(v.details.rawValue), num(v.details.baseValue), num(v.value) + "%",
+          var st = kpiStatus(def, kpiExact(v));
+          return [esc(v.label), num(v.details.rawValue), num(v.details.baseValue), pctText(kpiExact(v)),
                   "<span class='status " + st.cls + "'><i></i>" + st.text + "</span>"];
         }));
     }).catch(failed($("supplier-chart")));
@@ -414,12 +430,16 @@
     var f = $("lot-form");
     plan().then(function (p) { f.shipDate.value = p.asOf; });
     api(SCO_DATA + "/products").then(function (products) {
+      // Only parts are stocked in lots; the baskets are made to order.
+      products = products.filter(function (x) { return x.type === "Part"; });
       products.sort(function (a, b) { return a.uid < b.uid ? -1 : 1; });
       f.item.innerHTML = products.map(function (x) {
         return "<option value='" + esc(x.uid) + "'>" + esc(x.uid + " " + MIDDOT + " " + x.name) + "</option>";
       }).join("");
       f.item.value = "PART008";
     }).catch(failed($("lot-result")));
+    if (f.dataset.bound) return;
+    f.dataset.bound = "1";
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var qs = "?shipDate=" + encodeURIComponent(f.shipDate.value) + "&minDays=" + encodeURIComponent(f.minDays.value) +
@@ -432,6 +452,13 @@
             num(d.shippableLots) + " lots, " + num(d.shippableQuantity) + " units can ship.</p>";
         } else {
           h += "<p class='big'>" + esc(d.error || "No lot") + "</p><p class='muted'>" + esc(d.rule || "") + "</p>";
+        }
+        if (d.pick && d.pick.requested) {
+          h += "<p><b>For " + num(d.pick.requested) + " units, pick " + num(d.pick.picked) + "</b>" +
+            (d.pick.short ? ", <span class='bad'>" + num(d.pick.short) + " short</span>: no other lot can ship by this rule" : "") + ".</p>" +
+            table(["Lot", { label: "Take", num: 1 }, "Expires"], d.pick.lots.map(function (l) {
+              return [esc(l.lotNumber), num(l.take), dayName(l.expires.slice(0, 10))];
+            }));
         }
         h += "</div>";
         if (d.skipped && d.skipped.length) {
@@ -448,7 +475,8 @@
   function loadHumidity() {
     var box = $("zones");
     api(TD + "/humidity").then(function (d) {
-      $("hum-source").textContent = "Forecast " + d.from + " to " + d.to + " " + MIDDOT + " source: " + d.source + ". " + d.rule;
+      $("hum-source").innerHTML = esc("Forecast " + d.from + " to " + d.to + " " + MIDDOT + " source: " + d.source + ". " + d.rule + ".") +
+        " Weather data by <a href='https://open-meteo.com/' target='_blank' rel='noopener'>Open-Meteo.com</a>, CC BY 4.0.";
       drawHumidity(d);
       box.innerHTML = d.zones.map(function (z) {
         var lots = z.lotsAtRisk || [];
@@ -569,6 +597,9 @@
       return "<li data-s='" + sct[0] + "'><label><input type='checkbox' checked> " + esc(sct[1]) + "</label>" +
         "<button type='button' data-move='-1' aria-label='Move up'>\u2191</button><button type='button' data-move='1' aria-label='Move down'>\u2193</button></li>";
     }).join("");
+    plan().then(function (p) { f.from.value = state.printFrom || p.asOf; });
+    if (f.dataset.bound) return;
+    f.dataset.bound = "1";
     list.addEventListener("click", function (ev) {
       var b = ev.target.closest("button[data-move]");
       if (!b) return;
@@ -577,7 +608,6 @@
       if (b.getAttribute("data-move") === "1" && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
       b.focus();
     });
-    plan().then(function (p) { f.from.value = state.printFrom || p.asOf; });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var sections = Array.prototype.filter.call(list.children, function (li) { return li.querySelector("input").checked; })

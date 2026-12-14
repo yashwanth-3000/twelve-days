@@ -70,6 +70,7 @@ label { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; co
 .actions { display: flex; gap: .4rem; }
 .flash { margin: 0; padding: .5rem 1.25rem; background: #e7efe9; color: var(--accent); font-size: .9rem; }
 .flash.bad { background: #fbe9e9; color: #9b2424; }
+span.bad { color: #9b2424; font-weight: 600; }
 
 main { max-width: 1100px; margin: 0 auto; padding: .5rem 1.25rem 4rem; }
 
@@ -177,7 +178,8 @@ tr:last-child td { border-bottom: none; }
 
 @media (max-width: 720px) {
   .top { padding: .5rem .75rem; gap: .5rem; }
-  .tabs { order: 3; flex-basis: 100%; }
+  /* Every section stays in sight on a phone: the tabs wrap instead of scrolling out of view. */
+  .tabs { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow-x: visible; }
   .actions { margin-left: auto; }
   main { padding: .25rem .75rem 3rem; }
   .hero { grid-template-columns: 1fr; gap: 1rem; }
