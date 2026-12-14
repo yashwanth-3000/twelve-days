@@ -482,7 +482,7 @@
   }
   function drawHumidity(d) {
     var hours = d.zones[0].hourly.map(function (h) { return h.hour; });
-    var W = Math.max(640, hours.length * 7 + 60), H = 240, left = 40, bottom = 30, top = 12;
+    var W = Math.max(640, $("hum-chart").clientWidth || 0), H = 240, left = 40, bottom = 30, top = 12;
     var x = function (i) { return left + (W - left - 10) * i / (hours.length - 1); };
     var y = function (v) { return top + (H - top - bottom) * (1 - v / 100); };
     var svg = "<svg width='" + W + "' height='" + H + "' role='img' aria-label='Humidity by zone'>";
@@ -492,8 +492,9 @@
     });
     hours.forEach(function (h, i) {
       if (h.slice(11, 13) === "00") {
-        svg += "<line class='gridline' x1='" + x(i) + "' x2='" + x(i) + "' y1='" + top + "' y2='" + y(0) + "'/>" +
-          "<text x='" + (x(i) + 3) + "' y='" + (H - bottom + 14) + "'>" + dayName(h) + "</text>";
+        svg += "<line class='gridline' x1='" + x(i) + "' x2='" + x(i) + "' y1='" + top + "' y2='" + y(0) + "'/>";
+        // A day that starts too near the right edge has no room for its name.
+        if (x(i) + 70 <= W) svg += "<text x='" + (x(i) + 3) + "' y='" + (H - bottom + 14) + "'>" + dayName(h) + "</text>";
       }
     });
     d.zones.forEach(function (z, k) {
