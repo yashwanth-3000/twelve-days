@@ -36,7 +36,7 @@ What it does that SCO alone does not:
   at that zone's own temperature. A lot is at risk only when its zone stays above the part's limit
   for 3 hours in a row.
 
-![Plan view: 216 of 216 Christmas orders on the shelf in time with today's decisions, SCO's KPIs with their status, and the baskets packed each day](docs/images/plan.png)
+![Plan view: 216 of 216 Christmas orders on the shelf in time with today's decisions, and SCO's KPIs with their status and targets](docs/images/plan.png)
 
 | Today's decisions, as SCO Issues | Next lot to ship, and why sooner lots were skipped |
 |---|---|
@@ -213,7 +213,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 
 | Bonus Title | Proof | Added |
 |---|---|---|
-| Complete the Survey | Filled in by the author. | |
+| Complete the Survey | | |
 | Build Your Own Dataset | `data/`: warehouse zones and their winter temperatures, a humidity limit per part, and the zone of every lot. Made up for this project and labelled as ours; see [data/README.md](data/README.md). Also `weather-replay/`: a recorded storm week (Open-Meteo archive for Harrisburg PA, 16-22 Dec 2025, CC BY 4.0). | + |
 | Docker Container Usage | One `docker compose up -d --build` from a clean clone. The dataset is fetched at a pinned commit and checksum-verified, not committed. | + |
 | IPM Package Deployment | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. | + |

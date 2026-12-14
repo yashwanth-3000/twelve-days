@@ -145,7 +145,7 @@ function HumidityChart({ d, pick, onPick }: { d: Humidity; pick: number; onPick:
     return () => ro.disconnect();
   }, []);
   const hours = d.zones[0].hourly.map((h) => h.hour);
-  const W = Math.max(640, width), H = 300, left = 40, right = 10, bottom = 30, top = 16;
+  const W = Math.max(640, width), H = 300, left = 40, right = 10, bottom = 30, top = 30;
   const x = (i: number) => left + ((W - left - right) * i) / (hours.length - 1);
   const y = (v: number) => top + (H - top - bottom) * (1 - v / 100);
   const z = d.zones[pick];
