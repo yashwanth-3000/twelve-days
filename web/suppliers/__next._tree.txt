@@ -1,0 +1,9 @@
+:HL["/twelvedays/_next/static/chunks/1apu2v5szdlsg.css","style"]
+:HL["/twelvedays/_next/static/chunks/3b_iuzqomr5tj.css","style"]
+:HL["/twelvedays/_next/static/media/geist_mono_latin-s.p.0r6juujl39pe6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/twelvedays/_next/static/media/inter_latin-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/twelvedays/_next/static/media/space_grotesk_latin-s.p.2cyn07wtgehh0.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":"suppliers","h":96,"c":"$Q3"}]]
+1:[["children",{"s":"(desk)","h":96,"c":"$Q2"}]]
+0:{"b":"oUAN9A4Jo2knEaxaXjsVS","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

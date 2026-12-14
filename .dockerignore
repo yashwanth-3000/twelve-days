@@ -9,3 +9,5 @@ dataset/
 .vscode/
 .idea/
 .DS_Store
+# The pages' source: the image serves the built copy in web/.
+site/

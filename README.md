@@ -68,7 +68,7 @@ When `docker compose ps` shows `twelve-days-sco` as healthy, open:
 
 | What | Where (login `SuperUser` / `SYS`) |
 |---|---|
-| Twelve Days web page | http://localhost:52773/twelvedays/index.html |
+| Twelve Days web page | http://localhost:52773/twelvedays/ |
 | IRIS BI dashboard | http://localhost:52773/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Twelve%20Days/Holiday%20Rush.dashboard |
 | Plan API | http://localhost:52773/api/twelvedays/v1/plan |
 | Printable plan (PDF) | http://localhost:52773/api/twelvedays/v1/plan/sheet |
@@ -128,7 +128,7 @@ install ends. `Wait()` prints its log and ends with `Twelve Days: ready`. There 
 container next to an IPM install, so the storm week is replayed from the package's own
 `weather-replay` folder.
 
-To verify: `zpm "list"` shows `twelve-days 1.0.0`, the web page opens at `/twelvedays/index.html`,
+To verify: `zpm "list"` shows `twelve-days 1.0.0`, the web page opens at `/twelvedays/`,
 and the checks above pass when given the instance's address as a second argument, for example
 `python3 tests/check_plan.py dataset http://localhost:52773`.
 
@@ -221,7 +221,8 @@ src/cls/TwelveDays/   ObjectScript and Embedded Python classes
 kpi/  dfi/            Business KPI definitions; IRIS BI pivots and dashboard
 data/                 our own dataset (see data/README.md)
 weather-replay/       recorded storm week and the small service that replays it
-web/                  the web page (static files served by IRIS)
+web/                  the web pages, built and ready to serve (IRIS serves them; no Node needed)
+site/                 their Next.js source: cd site && npm install && npm run build writes web/
 bi/                   connecting Tableau and building the supplier report
 docs/images/           the screenshots in this README
 tests/                checks against the raw CSV files
