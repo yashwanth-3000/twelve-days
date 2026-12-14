@@ -7,11 +7,20 @@ ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
 {
     new $namespace
     set $namespace = "%SYS"
+    // The API's code queries SC_Data and keeps the plan in TwelveDays_Data. SQL checks table privileges apart
+    // from resources, so a user SCO lets read its data (SC_Data_API) could still not run those queries; only
+    // %All skips the check. SCO's own APIs solve this the same way: they give their users SQL-only roles. So the
+    // API gives everyone who signs in to it one role holding exactly these SQL privileges, and what each user
+    // may ask for is still decided by the SC_Data_API READ/WRITE checks in TwelveDays.API.REST.
+    if '##class(Security.Roles).Exists("TwelveDaysAPI") {
+        $$$ThrowOnError(##class(Security.Roles).Create("TwelveDaysAPI", "SQL privileges the Twelve Days API runs with"))
+    }
+    $$$ThrowOnError(..GrantSQL("TwelveDaysAPI"))
     kill p
     set p("DispatchClass") = "TwelveDays.API.REST"
     set p("NameSpace") = "SC"
     set p("AutheEnabled") = 32          // password, same login as SCO's own APIs
-    set p("MatchRoles") = ":%DB_SC"
+    set p("MatchRoles") = ":%DB_SC:TwelveDaysAPI"
     set p("Enabled") = 1
     set p("Description") = "Twelve Days REST API"
     $$$ThrowOnError(..Save("/api/twelvedays/v1", .p))
@@ -35,6 +44,19 @@ ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
     set p("Enabled") = 1
     set p("Description") = "Twelve Days web pages"
     return ..Save("/twelvedays", .p)
+}
+
+/// Reading SCO's data; reading and writing the plan's own tables. Granted per schema, so tables added later
+/// are covered too.
+ClassMethod GrantSQL(role As %String) As %Status
+{
+    new $namespace
+    set $namespace = "SC"
+    for stmt = "GRANT SELECT ON SCHEMA SC_Data TO "_role, "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA TwelveDays_Data TO "_role {
+        set rs = ##class(%SQL.Statement).%ExecDirect(, stmt)
+        if rs.%SQLCODE < 0 return $$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message)
+    }
+    return $$$OK
 }
 
 /// Demo container only: the server's root (/) and /twelvedays without its slash lead to the home page.

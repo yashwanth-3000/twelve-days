@@ -132,6 +132,25 @@ To verify: `zpm "list"` shows `twelve-days 1.0.0`, the web page opens at `/twelv
 and the checks above pass when given the instance's address as a second argument, for example
 `python3 tests/check_plan.py dataset http://localhost:52773`.
 
+### Or host it on Developer Cloud
+
+[Developer Cloud](https://cloud.sandbox.developer.intersystems.com/) builds the `Dockerfile` in this
+repository as one container, so the online demo is the same image as the Docker install. Create a
+project from this repository with:
+
+| Setting | Value |
+|---|---|
+| IRIS init method | `SC:##class(TwelveDays.Setup.Demo).Run()` |
+| Variable `ADMIN_PASSWORD` | a password of your own for SuperUser (left unset, it becomes a random one) |
+| Variable `DEMO_PASSWORD` | optional; the demo login is `demo` / `holiday-rush` by default |
+
+The init method makes the container safe to put online: SuperUser, _SYSTEM and Admin lose the
+image's default password; the `demo` login has only SCO's API roles (`SC_SC_API_CRUD`,
+`SC_SC_API_Analytics`), so it can use every page, mark decisions done included, but cannot open
+the Management Portal; the storm week is replayed in process, since there is no replay container
+next to it; and every 30 minutes the decisions marked done by hand more than 30 minutes earlier are
+opened again, so the next visitor starts from the same morning.
+
 ## Try it: a morning at the warehouse
 
 1. Open the **web page** and sign in. The scoreboard shows 216 of 216. Below it are the SCO KPIs and the baskets packed each day.
