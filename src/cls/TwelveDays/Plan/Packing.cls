@@ -394,6 +394,13 @@ ClassMethod Store(inputs As %String, asIs As %String) As %String [ Language = py
         return sum(1 for oid in christmas if in_time(run, orders[oid]))
     stress = {"suppliersAtWorst": survives({"slipAll": True}), "dampLotsLost": survives({"lose": damp}),
               "both": survives({"slipAll": True, "lose": damp}), "dampLots": len(damp)}
+    # And how far the plan bends before it breaks: every open delivery the same number of days later
+    # than due (0 to 14), with and without the damp lots. One plan per day of delay, so the first day
+    # where fewer Christmas orders make it is the plan's real margin.
+    late_by = lambda extra: [survives({"slip": {r["id"]: d for r in I["receipts"]}, **extra}) for d in range(15)]
+    stress["lateBy"] = late_by({})
+    stress["lateByDamp"] = late_by({"lose": damp})
+    stress["holdsUpTo"] = next((d - 1 for d, n in enumerate(stress["lateBy"]) if n < len(christmas)), 14)
 
     as_promised = sum(1 for oid in christmas if D(orders[oid]["promised"]) <= eve)
     summary = {

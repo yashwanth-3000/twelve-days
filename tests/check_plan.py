@@ -11,7 +11,8 @@ Rules (as the README states them):
     delivery day)).
   - Daily capacity = median baskets shipped per ship day in the history; closed 25 Dec and 1 Jan.
   - On the shelf = last basket's pack day + the longest transit seen in the history.
-  - Stress test: every receipt as late as its supplier has ever been (delivered vs ETA).
+  - Stress test: every receipt as late as its supplier has ever been (delivered vs ETA); and every
+    receipt the same 0 to 14 days late, with and without the lots in damp zones.
 
 It also checks the floor's lists for every pack day (GET /plan/day/{day}): each part taken from
 the same lots and deliveries, never from a lot with 21 days or less left, never more than a lot
@@ -108,14 +109,14 @@ for r in rows("salesShipmentLines"):
 capacity = int(statistics.median(per_day.values()))
 
 
-def plan(ship_early, slip_all=False, until=END, lose=(), picks=None):
+def plan(ship_early, slip_all=False, until=END, lose=(), picks=None, slip_days=0):
     stock = defaultdict(list)
     for e, uid, p, n in sorted(lots):
         if uid not in lose:
             stock[p].append([e, n, uid])
     inbound = defaultdict(list)
     for r in receipts:
-        late = worst[r["supplier"]] if slip_all else 0
+        late = worst[r["supplier"]] if slip_all else slip_days
         inbound[r["part"]].append([max(TODAY, r["due"] + timedelta(days=late)), r["id"], r["qty"]])
     for p in inbound:
         inbound[p].sort()
@@ -200,6 +201,9 @@ with open("data/lot-zones.csv", newline="") as f:
 damp_plan = plan(True, until=EVE - timedelta(days=transit), lose=damp)
 both_plan = plan(True, slip_all=True, until=EVE - timedelta(days=transit), lose=damp)
 in_time = lambda run: sum(1 for o in christmas if (lambda on: on is not None and on <= EVE)(on_shelf(run, o)))
+# How far it bends: every open receipt the same number of days late, 0 to 14, with and without the damp lots.
+late_by = [in_time(plan(True, until=EVE - timedelta(days=transit), slip_days=d)) for d in range(15)]
+late_by_damp = [in_time(plan(True, until=EVE - timedelta(days=transit), slip_days=d, lose=damp)) for d in range(15)]
 
 # ---- compare
 status, _ = call("POST", "/api/twelvedays/v1/plan/refresh")
@@ -220,6 +224,9 @@ check("orders to re-promise", s["repromise"], sum(1 for w in want.values() if w[
 check("stress test: every supplier at its worst", s["stress"]["suppliersAtWorst"], in_time(stressed))
 check("stress test: lots in damp zones", (s["stress"]["dampLots"], s["stress"]["dampLotsLost"]), (len(damp), in_time(damp_plan)))
 check("stress test: both", s["stress"]["both"], in_time(both_plan))
+check("stress test: every receipt 0 to 14 days late", s["stress"]["lateBy"], late_by)
+check("stress test: 0 to 14 days late, damp lots lost", s["stress"]["lateByDamp"], late_by_damp)
+check("stress test: holds up to", s["stress"]["holdsUpTo"], next((d - 1 for d, n in enumerate(late_by) if n < len(christmas)), 14))
 got = {o["salesOrderId"]: o for o in report["orders"]}
 check("open orders planned", len(got), len(by_order))
 wrong = [oid for oid, w in want.items()
