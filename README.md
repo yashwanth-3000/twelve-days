@@ -63,10 +63,11 @@ python3 tests/check_humidity.py dataset
 python3 tests/check_kpis.py dataset
 python3 tests/check_plan.py dataset
 python3 tests/check_web.py
+python3 tests/check_bi_views.py dataset
 ```
 
 Each script prints one `PASS`/`FAIL` line per check and ends with `All checks passed`. The
-checks cover: lots 30, humidity 31, KPIs 78, plan 35, web page 9.
+checks cover: lots 30, humidity 31, KPIs 78, plan 35, web page 9, BI views 23.
 
 ### Or install with IPM
 
@@ -167,6 +168,7 @@ a recorded storm week (default), or live from Open-Meteo with `WEATHER_MODE=live
 | Embedded Python | The packing planner, humidity physics, Issue sync and PDF are all `[Language = python]` methods running inside IRIS. |
 | Build your own dataset | `data/`: warehouse zones and their winter temperatures, a humidity limit per part, and the zone of every lot. These are made up for this project and labelled as ours; see [data/README.md](data/README.md). Also `weather-replay/`: a recorded storm week (Open-Meteo archive for Harrisburg PA, 16-22 Dec 2025). |
 | IPM | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. |
+| BI visualization (Tableau) | SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, plan, decisions, lots, zone humidity), read live by Tableau Desktop over JDBC with the driver inside the SCO image. Connection steps and the report "pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call": [bi/README.md](bi/README.md). |
 | Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), "organize widgets on a list, then print". The Print view lets the reader pick the plan's sections and their order, then builds a PDF for the warehouse floor (fpdf2, inside IRIS). |
 
 ## Project layout
@@ -177,11 +179,13 @@ src/cls/TwelveDays/   ObjectScript and Embedded Python classes
   Lots/  Humidity/    next-lot picker; zone humidity and Issues
   Weather/            production hosts: poll service, forecast operation, process
   Cube/               IRIS BI cubes behind the Business KPIs
+  BI/                 SQL views for Tableau (schema TwelveDays_BI)
   Setup/              installer run at image build time
 kpi/  dfi/            Business KPI definitions; IRIS BI pivots and dashboard
 data/                 our own dataset (see data/README.md)
 weather-replay/       recorded storm week and the small service that replays it
 web/                  the web page (static files served by IRIS)
+bi/                   connecting Tableau and building the supplier report
 tests/                checks against the raw CSV files
 ```
 
