@@ -1,0 +1,96 @@
+name: checks
+
+# Every push and pull request: the web pages are built from source, then the whole app is installed
+# with docker compose on SCO's community image, exactly as the README says, and every check runs on it.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Web pages build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  sco:
+    name: Install on SCO and run the checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      # SCO's image is about 6.5 GB; the runner's preinstalled SDKs make room for it.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune -af
+          df -h /
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Contest dataset (pinned, checksum-verified)
+        run: sh docker/fetch-dataset.sh ./dataset
+
+      - name: docker compose up
+        run: docker compose up -d --build --wait --wait-timeout 1200
+
+      - name: Wait for the first plan
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -u SuperUser:SYS http://localhost:52773/api/twelvedays/v1/plan)
+            [ "$code" = 200 ] && exit 0
+            sleep 10
+          done
+          echo "plan not ready"; exit 1
+
+      - name: Lots
+        run: python3 tests/check_lots_api.py dataset
+
+      - name: Humidity
+        run: python3 tests/check_humidity.py dataset
+
+      - name: KPIs
+        run: python3 tests/check_kpis.py dataset
+
+      - name: Plan
+        run: python3 tests/check_plan.py dataset
+
+      - name: Web pages
+        run: python3 tests/check_web.py
+
+      - name: BI views
+        run: python3 tests/check_bi_views.py dataset
+
+      - name: Decisions answered through SCO
+        run: python3 tests/check_decisions.py
+
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail 300 sco
+          docker exec twelve-days-sco sh -c 'tail -n 200 /usr/irissys/mgr/messages.log' || true

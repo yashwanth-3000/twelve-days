@@ -1,6 +1,7 @@
 # Only what the image build needs. The dataset is fetched and checksum-verified inside the build,
 # so a local copy must never be copied over it.
 .git
+.github/
 .env
 dataset/
 **/__pycache__
