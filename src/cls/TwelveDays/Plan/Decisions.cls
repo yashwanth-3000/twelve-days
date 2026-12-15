@@ -73,6 +73,12 @@ ClassMethod Raise() As %String [ Language = python ]
             "severity": 1 if int(orders) >= 5 else 2, "urgency": urgency(needed),
         }
 
+    # What SCO's analysis will price for each one, as a fingerprint: the Issue's own text is cut to 128
+    # characters, so it can stay the same while the figures behind it change.
+    import hashlib
+    for uid, issue in wanted.items():
+        issue["_inputs"] = hashlib.sha1(iris.cls("TwelveDays.Plan.Options").Analyse(uid).encode()).hexdigest()
+
     return iris.cls("TwelveDays.Util.Issues").Sync(prefix, json.dumps(wanted),
                                                     "the latest packing plan no longer calls for it.",
                                                     iris.cls("TwelveDays.Plan.Decisions")._GetParameter("PROCESS"))

@@ -10,7 +10,9 @@
 /// <li>An open Issue that is no longer wanted is closed with a note saying why.</li>
 /// <li>Any call SCO refuses is an error, not a silent skip.</li>
 /// <li>With a <var>process</var>, each Issue names it as its processName, and SCO's issue analysis
-/// runs it whenever the Issue is raised, reopened or changed, or has not been analysed by it yet.</li>
+/// runs it whenever the Issue is raised, reopened or changed, or has not been analysed by it yet. An
+/// optional "_inputs" fingerprint per Issue (never sent to SCO) has it analysed again whenever what the
+/// analysis prices changes, even if the Issue's text does not.</li>
 /// </ul>
 Class TwelveDays.Util.Issues
 {
@@ -46,9 +48,13 @@ ClassMethod Sync(prefix As %String, wanted As %String, closeNote As %String, pro
                          "fields": (desc, int(sev or 0), int(urg or 0)), "process": proc or "", "run": run or ""}
 
     rerun = []
+    # The fingerprint of what each Issue's last queued analysis priced (see "_inputs" below).
+    priced = iris.gref("^TwelveDays.Issues")
+    inputs = {}
 
     for uid, issue in wanted.items():
-        issue = {k: v for k, v in issue.items() if k not in ("uid", "status")}
+        inputs[uid] = issue.get("_inputs") or ""
+        issue = {k: v for k, v in issue.items() if k not in ("uid", "status", "_inputs")}
         issue["description"] = issue["description"][:128]
         if process:
             issue["processName"] = process
@@ -74,6 +80,10 @@ ClassMethod Sync(prefix As %String, wanted As %String, closeNote As %String, pro
             call("PATCH", "scdata", f"/issues/{uid}", issue)
             summary["updated"].append(uid)
             rerun.append(uid)
+        elif process and inputs[uid] and priced["inputs", uid] != inputs[uid]:
+            # Same text, other figures (an optional "_inputs" fingerprint of what the analysis prices
+            # changed): the options are priced again, so they never show an older result.
+            rerun.append(uid)
         elif process and e["status"] == "open" and e["run"] not in RUNNING:
             # Open with no run on its way (never analysed, reopened by hand or by the demo reset, or its
             # last run failed or still waits on a task nobody can answer): analyse it again. SCO cancels
@@ -89,6 +99,8 @@ ClassMethod Sync(prefix As %String, wanted As %String, closeNote As %String, pro
     busy = []
     for uid in rerun if process else []:
         resp = json.loads(sco.CallJSON("POST", "scbi", f"/runissueanalysis/{uid}", json.dumps({"processName": process})))
+        if inputs.get(uid):
+            priced["inputs", uid] = inputs[uid]
         if int(resp["status"]) in (200, 201):
             summary["analysed"].append(uid)
         elif any(t in json.dumps(resp.get("body")) for t in ("still running", "already closed")):

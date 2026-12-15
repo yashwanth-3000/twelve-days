@@ -77,7 +77,7 @@ ClassMethod Uninstall() As %Status
         set cubes = ##class(TwelveDays.Setup.Analytics).#CUBES
         for i = 1:1:$length(cubes, ",") { do ##class(%DeepSee.Utils).%KillCube($piece(cubes, ",", i)) }
         $$$ThrowOnError(..KillTables("TwelveDays."))
-        kill ^TwelveDays.Setup, ^TwelveDays.Plan
+        kill ^TwelveDays.Setup, ^TwelveDays.Plan, ^TwelveDays.Issues, ^TwelveDays.Decision
         if ##class(EnsLib.Workflow.RoleDefinition).%ExistsId(##class(TwelveDays.BP.DecisionAnalysis).#PLANNER) {
             do ##class(EnsLib.Workflow.RoleDefinition).%DeleteId(##class(TwelveDays.BP.DecisionAnalysis).#PLANNER)
         }
