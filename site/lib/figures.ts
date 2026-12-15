@@ -16,7 +16,7 @@ export const FIG = {
   lastPackDay: "Sun 20 Dec",
   decisions: 22,
   stress: {
-    suppliersAtWorst: 216, dampLotsLost: 216, both: 216, dampLots: 108, holdsUpTo: 12,
+    suppliersAtWorst: 216, dampLotsLost: 216, both: 216, dampLots: 100, holdsUpTo: 12,
     // Christmas orders in time with every open delivery 0 to 14 days late, without and with the damp lots.
     lateBy: [216, 216, 216, 216, 216, 216, 216, 216, 216, 216, 216, 216, 216, 143, 143],
     lateByDamp: [216, 216, 216, 216, 216, 216, 216, 216, 216, 216, 216, 216, 216, 77, 51],
@@ -29,9 +29,9 @@ export const FIG = {
     ["Cocoa Ridge Chocolatiers", 89.5], ["Golden Oven Bakery", 63.7], ["Prairie Crunch Snacks", 59.6],
   ] as [string, number][],
   zones: [
-    { name: "Receiving dock", peak: 100, hours: 20, lots: 22 },
-    { name: "North wall racks", peak: 100, hours: 12, lots: 31 },
-    { name: "Main racks", peak: 86, hours: 9, lots: 55 },
+    { name: "Receiving dock", peak: 100, hours: 20, lots: 21 },
+    { name: "North wall racks", peak: 100, hours: 12, lots: 28 },
+    { name: "Main racks", peak: 86, hours: 9, lots: 51 },
     { name: "Climate room", peak: 50, hours: 0, lots: 0 },
   ],
   lots: {

@@ -1,8 +1,8 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type FormEvent } from "react";
-import { SCO_DATA, SignedOut, TD, useDesk, useLoad } from "@/lib/desk";
-import { dayName, MIDDOT, num } from "@/lib/format";
+import { ApiError, SCO_DATA, SignedOut, TD, useDesk, useLoad } from "@/lib/desk";
+import { dayYear, MIDDOT, num, plural } from "@/lib/format";
 import { arrive, settle, snappy } from "@/lib/motion";
 import { Failed, Table } from "../ui";
 import { Fact, PageHead, Panel, Section } from "../desk/Page";
@@ -31,10 +31,12 @@ export default function LotsView() {
     setBusy(true);
     setError("");
     try {
-      const r = await api<{ body: Answer }>(TD + "/lots/next/" + encodeURIComponent(v("item")) + qs, { allowError: true });
+      const r = await api<{ status: number; body: Answer }>(TD + "/lots/next/" + encodeURIComponent(v("item")) + qs, { allowError: true });
+      // A 404 with a reason ("no shippable lot") is an answer; a server error is not, and is shown as one.
+      if (r.status >= 500 || (r.status >= 400 && !r.body?.error)) throw new ApiError(`The server could not answer just now (error ${r.status}).`, r.status, r.body);
       setAnswer({ key: Date.now(), d: r.body });
     } catch (e: any) {
-      if (!(e instanceof SignedOut)) setError(e.message);
+      if (!(e instanceof SignedOut)) { setError(e.message); setAnswer(null); }
     } finally {
       setBusy(false);
     }
@@ -49,17 +51,19 @@ export default function LotsView() {
         <Panel title="Lot query" meta={<>GET <code>/api/twelvedays/v1/lots/next/&#123;item&#125;</code></>}>
           <form id="lot-form" className="form-row" onSubmit={submit}>
             <label>Item
-              <select name="item" required defaultValue="PART008" key={products.data ? "ready" : "loading"}>
-                {(products.data || []).map((x) => <option key={x.uid} value={x.uid}>{x.uid} {MIDDOT} {x.name}</option>)}
+              <select name="item" required defaultValue="PART008" key={products.data ? "ready" : "loading"} disabled={!products.data}>
+                {products.data ? products.data.map((x) => <option key={x.uid} value={x.uid}>{x.uid} {MIDDOT} {x.name}</option>)
+                  : <option value="">{products.error ? "Items could not be loaded" : "Loading items from SCO…"}</option>}
               </select>
             </label>
             <label>Ship date <input name="shipDate" type="date" required value={shipDate} onChange={(e) => setShipDate(e.target.value)} /></label>
             <label>Min days left <input name="minDays" type="number" min={0} max={999} defaultValue={21} required /></label>
             <label>Quantity <input name="quantity" type="number" min={0} placeholder="any" /></label>
-            <button type="submit" className="primary" disabled={busy} aria-busy={busy || undefined}>{busy ? "Finding\u2026" : "Find lot"}</button>
+            <button type="submit" className="primary" disabled={busy || !products.data} aria-busy={busy || undefined}>{busy ? "Finding\u2026" : "Find lot"}</button>
           </form>
         </Panel>
-        <Failed error={products.error || error} />
+        <Failed what="the items" error={products.error} onRetry={products.retry} />
+        {error && <p className="error" role="alert">Could not find a lot. {error}</p>}
       </Section>
       <div id="lot-result">
         <AnimatePresence mode="wait">
@@ -70,13 +74,16 @@ export default function LotsView() {
   );
 }
 
+/** The API's rule with its ISO date read out: "ships only if it expires after Fri 1 Jan 2027". */
+const ruleText = (r?: string) => (r || "").replace(/\d{4}-\d{2}-\d{2}/g, (m) => dayYear(m));
+
 function Result({ d }: { d: Answer }) {
   // The shelf: lots in expiry order. The ones that expire too soon fall back and are struck out; the one that
   // ships lifts out of the row.
   const shelf = [...(d.skipped || []).map((s) => ({ ...s, ships: false })), ...(d.lot ? [{ ...d.lot, ships: true, reason: "" }] : [])];
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={settle}>
-      <Section n="02" title="Answer" note={d.name ? `${d.name}: ${d.rule}` : d.rule}>
+      <Section n="02" title="Answer" note={d.name ? `${d.name}: ${ruleText(d.rule)}` : ruleText(d.rule)}>
         {shelf.length > 0 && (
           <div className="lot-shelf" aria-hidden="true">
             {shelf.map((l, i) => (
@@ -84,7 +91,7 @@ function Result({ d }: { d: Answer }) {
                           initial={{ opacity: 0, y: 10 }} animate={l.ships ? { opacity: 1, y: -6 } : { opacity: 0.55, y: 0 }}
                           transition={{ ...snappy, delay: 0.1 + i * 0.08 }}>
                 <b>{l.lotNumber.split("-").slice(-2).join("-")}</b>
-                <span>{dayName(l.expires.slice(0, 10))}</span>
+                <span>{dayYear(l.expires)}</span>
                 {!l.ships && <motion.i className="strike" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ ...arrive, delay: 0.35 + i * 0.08 }} />}
               </motion.div>
             ))}
@@ -96,7 +103,7 @@ function Result({ d }: { d: Answer }) {
               <div>
                 <p className="rule">Ship lot</p>
                 <p className="big">{d.lot.lotNumber}</p>
-                <p className="rule">Expires {dayName(d.lot.expires)}, {num(d.lot.daysLeft)} days after the ship date</p>
+                <p className="rule">Expires {dayYear(d.lot.expires)}, {plural(d.lot.daysLeft, "day")} after the ship date</p>
               </div>
               <div className="facts">
                 <Fact label="Units in lot">{num(d.lot.quantity)}</Fact>
@@ -105,18 +112,22 @@ function Result({ d }: { d: Answer }) {
               </div>
             </>
           ) : (
-            <div><p className="big">{d.error || "No lot"}</p><p className="rule">{d.rule || ""}</p></div>
+            <div>
+              <p className="rule">{d.error === "unknown item" ? "Unknown item" : "No lot can ship"}</p>
+              <p className="big big-text">{d.error === "unknown item" ? "SCO has no part with this code." : `Every lot ${d.name ? "of " + d.name + " " : ""}expires too soon for this rule.`}</p>
+              {d.rule && <p className="rule">Rule: {ruleText(d.rule)}.</p>}
+            </div>
           )}
         </div>
         {d.pick && d.pick.requested > 0 && (
           <Panel className="flush" title={<>For {num(d.pick.requested)} units, pick {num(d.pick.picked)}{d.pick.short > 0 && <>, <span className="bad">{num(d.pick.short)} short</span>: no other lot can ship by this rule</>}</>}>
-            <Table head={["Lot", { label: "Take", num: true }, "Expires"]} rows={d.pick.lots.map((l) => [l.lotNumber, num(l.take), dayName(l.expires.slice(0, 10))])} />
+            <Table head={["Lot", { label: "Take", num: true }, "Expires"]} rows={d.pick.lots.map((l) => [l.lotNumber, num(l.take), dayYear(l.expires)])} />
           </Panel>
         )}
         {d.skipped && d.skipped.length > 0 && (
-          <Panel className="flush" title="Skipped because they expire sooner" meta={`${d.skipped.length} lots`}>
-            <Table head={["Lot", { label: "Units", num: true }, "Expires", { label: "Days left", num: true }, "Why"]}
-                   rows={d.skipped.map((s) => [s.lotNumber, num(s.quantity), dayName(s.expires), num(s.daysLeft), s.reason])} />
+          <Panel className="flush" title={d.lot ? "Skipped because they expire sooner" : "Lots in stock, none can ship"} meta={plural(d.skipped.length, "lot")}>
+            <Table stack head={["Lot", { label: "Units", num: true }, "Expires", { label: "Days left", num: true }, "Why"]}
+                   rows={d.skipped.map((s) => [s.lotNumber, num(s.quantity), dayYear(s.expires), num(s.daysLeft), s.reason.charAt(0).toUpperCase() + s.reason.slice(1)])} />
           </Panel>
         )}
       </Section>

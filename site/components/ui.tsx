@@ -2,7 +2,7 @@
 // Small pieces every page uses: counting numbers, ruled tables whose rows arrive in turn, things that rise
 // into view once, and the error and loading states.
 import { animate, motion, useInView, useReducedMotion, type HTMLMotionProps } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { num } from "@/lib/format";
 import { arrive, EASE } from "@/lib/motion";
 
@@ -40,13 +40,16 @@ export function CountUp({ to, from = 0, format = (v: number) => num(v), decimals
   return <span ref={ref}>{format(to)}</span>;
 }
 
-/** Rises into place the first time it scrolls into view. */
+/**
+ * Rises into place the first time it scrolls into view. `data-reveal` marks it so a page can show it at
+ * once when there is no script to run the arrival.
+ */
 export function Reveal({ children, delay = 0, y = 16, className, as = "div", ...rest }: {
   children: ReactNode; delay?: number; y?: number; className?: string; as?: "div" | "li" | "section" | "p" | "span";
 } & Omit<HTMLMotionProps<"div">, "children">) {
   const M = motion[as] as typeof motion.div;
   return (
-    <M className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+    <M data-reveal="" className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "0px 0px -10% 0px" }}
        transition={{ ...arrive, delay }} {...rest}>
       {children}
     </M>
@@ -56,12 +59,15 @@ export function Reveal({ children, delay = 0, y = 16, className, as = "div", ...
 export type Head = string | { label: string; num?: boolean };
 
 /** A ruled table. Rows arrive one after another, quickly, so a long table still lands in well under a second. */
-export function Table({ head, rows, empty = "Nothing here.", rowKey }: {
+export function Table({ head, rows, empty = "Nothing here.", rowKey, stack = false }: {
   head: Head[]; rows: ReactNode[][]; empty?: string; rowKey?: (i: number) => string;
+  /** On a phone, show each row as a small block of "label: value" lines instead of a table that scrolls sideways. */
+  stack?: boolean;
 }) {
   const isNum = (i: number) => typeof head[i] === "object" && (head[i] as { num?: boolean }).num;
+  const label = (i: number) => (typeof head[i] === "string" ? (head[i] as string) : (head[i] as { label: string }).label);
   return (
-    <div className="table-wrap">
+    <div className={"table-wrap" + (stack ? " stack" : "")}>
       <table>
         <thead>
           <tr>{head.map((h, i) => <th key={i} className={isNum(i) ? "num" : undefined}>{typeof h === "string" ? h : h.label}</th>)}</tr>
@@ -71,7 +77,7 @@ export function Table({ head, rows, empty = "Nothing here.", rowKey }: {
           {rows.map((r, i) => (
             <motion.tr key={rowKey ? rowKey(i) : i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
                        transition={{ ...arrive, delay: Math.min(i, 14) * 0.025 }}>
-              {r.map((c, j) => <td key={j} className={isNum(j) ? "num" : undefined}>{c}</td>)}
+              {r.map((c, j) => <td key={j} className={isNum(j) ? "num" : undefined} data-label={stack ? label(j) : undefined}>{c}</td>)}
             </motion.tr>
           ))}
         </tbody>
@@ -80,9 +86,30 @@ export function Table({ head, rows, empty = "Nothing here.", rowKey }: {
   );
 }
 
-export function Failed({ error }: { error?: string }) {
+/** One plain message for a load that failed, with a button that tries again. */
+export function Failed({ error, onRetry, what = "this" }: { error?: string; onRetry?: () => void; what?: string }) {
   if (!error) return null;
-  return <p className="error">Could not load this: {error}</p>;
+  return (
+    <div className="failed" role="alert">
+      <p><b>Could not load {what}.</b> {error}</p>
+      {onRetry && <button type="button" onClick={onRetry}>Try again</button>}
+    </div>
+  );
+}
+
+/**
+ * Keyboard for a row of tabs (the WAI-ARIA tabs pattern): the arrow keys, Home and End move to a tab and pick
+ * it, and focus follows. Only the picked tab is in the Tab order.
+ */
+export function tabKeys(ev: KeyboardEvent<HTMLElement>, index: number, count: number, pick: (i: number) => void) {
+  const k = ev.key;
+  const next = k === "ArrowRight" || k === "ArrowDown" ? (index + 1) % count : k === "ArrowLeft" || k === "ArrowUp" ? (index - 1 + count) % count
+    : k === "Home" ? 0 : k === "End" ? count - 1 : -1;
+  if (next < 0) return;
+  ev.preventDefault();
+  pick(next);
+  const tabs = ev.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[role=tab]");
+  tabs?.[next]?.focus();
 }
 
 export function Skeleton({ height = 120 }: { height?: number }) {

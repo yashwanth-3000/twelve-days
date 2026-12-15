@@ -124,7 +124,7 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .signin-card::before, .signin-card::after { content: ""; position: absolute; pointer-events: none; transform-origin: 0 0; }
 .signin-card::before { left: -1px; top: calc(100% + 1px); width: calc(100% + 2px); height: 12px; background: var(--brand-deep); transform: skewX(45deg); }
 .signin-card::after { left: calc(100% + 1px); top: -1px; width: 12px; height: calc(100% + 2px); background: var(--brand); transform: skewY(45deg); }
-.signin-card .mark { width: 32px; height: 32px; font-size: 13px; }
+.signin-card .mark { width: 32px; height: 32px; }
 .signin-card h1 { margin: 8px 0 0; }
 .signin-card p { margin: 0; }
 .signin-card .error { min-height: 0; }
@@ -133,10 +133,7 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .eyebrow { margin: 8px 0 0; font-size: 14px; color: var(--ink-3); }
 
 /* ---------------------------------------------------------------- shell: a top bar over a ruled sheet */
-.mark {
-  width: 24px; height: 24px; border-radius: 6px; background: var(--brand); color: #fff; flex: none;
-  display: inline-grid; place-items: center; font: 600 11px/1 var(--display); letter-spacing: 0;
-}
+.mark { display: block; width: 24px; height: 24px; flex: none; }
 .top { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); border-bottom: 1px dashed var(--frame); }
 .top-inner { max-width: 1320px; height: 56px; margin: 0 auto; padding: 0 40px; display: flex; align-items: center; gap: 24px; }
 .brand { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; flex: none; }
@@ -282,7 +279,8 @@ span.bad, .bad { color: #b91c1c; }
 
 /* ---------------------------------------------------------------- forms, lots, math, print */
 .form-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
-.form-row select { max-width: 340px; }
+.form-row select { max-width: 100%; width: 340px; }
+.form-row label { min-width: 0; max-width: 100%; }
 .lot-pick { margin-top: 20px; border-left: 3px solid var(--brand); }
 .lot-pick .big { font: 500 28px/34px var(--display); letter-spacing: -0.02em; }
 .math-item { margin: 0 0 -1px; }
@@ -351,8 +349,18 @@ span.bad, .bad { color: #b91c1c; }
   .tabs .ico { display: block; color: var(--ink-3); }
   .tabs a[aria-current="page"] .ico { color: var(--brand); }
 }
-@media (max-width: 1499px) {
+/* The countdown keeps its words from about 1100px up; below that the calendar leaf alone stays (it is labelled). */
+@media (max-width: 1299px) {
+  .countdown #asof { display: none; }
+}
+@media (max-width: 1099px) {
   .countdown > span:last-child { display: none; }
+}
+/* Between 1100px and 1200px the bar tightens a little so the countdown's words fit beside every tab. */
+@media (min-width: 961px) and (max-width: 1199px) {
+  .top-inner { gap: 16px; }
+  .tabs a { padding: 0 7px; }
+  .tabs a .tab-ink { left: 7px; right: 7px; }
 }
 @media (max-width: 960px) {
   .top { position: static; }
@@ -416,7 +424,12 @@ span.bad, .bad { color: #b91c1c; }
 .decision { overflow: hidden; }
 .done-mark { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand); color: #fff; }
 .done-mark .ico { width: 12px; height: 12px; stroke-width: 2.5; }
-.not-found { min-height: 70vh; display: grid; place-items: center; text-align: center; }
+.not-found-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); }
+.not-found { flex: 1; border: 0; display: grid; place-items: center; align-content: center; gap: 16px; padding: 48px 20px 96px; text-align: center; }
+.not-found h1 { margin: 0; font: 500 40px/44px var(--display); letter-spacing: -0.035em; text-wrap: balance; }
+.not-found p { margin: 0; max-width: 420px; }
+.not-found .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+@media (max-width: 520px) { .not-found h1 { font-size: 30px; line-height: 34px; } }
 @media (max-width: 960px) {
   .desk-foot { padding: 0; }
   .desk-foot > div { border: 0; border-top: 1px dashed var(--frame); padding: 24px 16px 32px; }
@@ -448,3 +461,84 @@ span.bad, .bad { color: #b91c1c; }
 .print-sections .grip { cursor: grab; color: var(--ink-3); padding: 4px 6px; touch-action: none; display: inline-flex; }
 .print-sections .grip:active { cursor: grabbing; }
 .print-sections li button:disabled { opacity: 0.3; cursor: default; }
+
+
+/* ---------------------------------------------------------------- desk: states, keyboard and small screens */
+/* A load that failed: one plain message and a way to try again. */
+.failed { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding: 16px 20px; border: 1px solid rgba(220, 38, 38, 0.3); border-left: 3px solid var(--critical); background: #fef2f2; }
+.failed p { margin: 0; color: var(--ink); max-width: 720px; }
+.failed p b { font-weight: 600; }
+.page-failed { margin-top: 32px; }
+/* KPI cells while SCO works them out. */
+.view .kpis.kpis-loading { min-height: 0; animation: none; background: none; border-top: 1px solid var(--line-2); }
+.kpis-loading .kpi { min-height: 176px; }
+.kpis-loading .sk { display: block; background: var(--raised); border-radius: 2px; background-image: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0)); background-repeat: no-repeat; background-size: 40% 100%; background-position: -100% 0; animation: shimmer 1.4s var(--ease) 300ms infinite; }
+.kpis-loading .sk-label { width: 70%; height: 14px; margin-bottom: 18px; }
+.kpis-loading .sk-value { width: 45%; height: 36px; }
+.kpis-loading .sk-foot { width: 60%; height: 12px; margin-top: auto; }
+.view .kpi .kpi-unit { font-size: 13px; line-height: 16px; color: var(--ink-3); margin-top: -6px; }
+/* The days chart: the running total, its labels and the reference lines never take a click from the bars. */
+.chart .cum, .chart .cum-dot, .chart .cum-label, .chart .ref, .chart .ref-label, .chart .callout, .chart .callout-t { pointer-events: none; }
+.chart .bar-hit:focus { outline: none; }
+.chart .bar-hit:focus-visible { stroke: var(--brand); stroke-width: 2; fill: var(--brand-soft); }
+.chart-hint { margin: 6px 0 0; font-size: 12px; color: var(--ink-3); }
+.link-btn { height: auto; padding: 0; border: 0; background: none; color: var(--brand-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--brand-line); }
+.link-btn:hover { background: none; color: var(--ink); }
+.link-btn[aria-pressed="true"] { color: var(--ink-3); text-decoration: none; }
+.view .ds-body td .ds-items { display: flex; flex-direction: column; white-space: normal; }
+.badge.late { color: #b91c1c; border-color: rgba(220, 38, 38, 0.35); }
+#ds-panel:focus-visible, #zone-panel:focus-visible { outline-offset: -2px; }
+/* Sign in: the demo login, when the server publishes one. */
+.demo-login { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--brand-soft); border: 1px solid var(--brand-line); font-size: 14px; color: var(--ink); }
+.demo-login b { font: 500 13px var(--mono); }
+.demo-login button { height: 30px; padding: 0 10px; flex: none; }
+/* Messages: a close button, and room at the foot of the page while one shows on a narrow screen. */
+.flash { display: flex; align-items: flex-start; gap: 12px; padding-right: 8px; cursor: default; }
+.flash > span { padding-top: 0; }
+.flash::before { top: 18px; }
+.flash .flash-x { flex: none; width: 28px; height: 28px; margin: -4px 0 -4px auto; padding: 0; border: 0; background: transparent; color: rgba(255, 255, 255, 0.7); }
+.flash .flash-x:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.flash .flash-x:focus-visible { outline-color: var(--brand-glow); }
+@media (max-width: 960px) {
+  .flash { left: 8px; right: 8px; bottom: 8px; padding: 10px 8px 10px 32px; font-size: 13px; line-height: 18px; }
+  .flash::before { left: 14px; top: 15px; }
+  html.has-flash body { padding-bottom: 88px; }
+}
+.desk-foot .foot-note { color: var(--ink-3); font-size: 13px; }
+/* Decisions: the note, its counter, and long text that wraps instead of running out of the row. */
+.view .decision p, .view .decision .meta { overflow-wrap: anywhere; min-width: 0; }
+.view .decision form { align-items: flex-start; }
+.view .decision form .note-field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.view .decision form .note-field input { width: 100%; flex: none; }
+.note-count { font: 11px/14px var(--mono); color: var(--ink-3); min-height: 14px; text-align: right; }
+.note-count.near { color: var(--warning); }
+.view .decision .dec-error { flex-basis: 100%; margin: 4px 0 0; }
+/* Suppliers: names in the chart in the reading face. */
+.chart .sup-name { font: 13px var(--font-inter), sans-serif; fill: var(--ink); }
+/* Humidity: the risk window's label, and the zone line samples in the legend. */
+.chart .risk-t { font: 500 11px var(--mono); fill: var(--critical); }
+.legend-btn svg { flex: none; }
+/* Lots: a "no lot" answer reads as a sentence, not as a lot number. */
+.view .lot-answer .big.big-text { font: 500 22px/28px var(--display); letter-spacing: -0.01em; }
+/* Print: the checkbox keeps its size when the label wraps. */
+.print-sections li input[type=checkbox] { flex: none; }
+/* The math: copy a call as a curl command. */
+.calls .copy-curl { margin-left: auto; flex: none; height: 28px; padding: 0 10px; font: 500 12px var(--font-inter), sans-serif; color: var(--ink-2); }
+/* Facts in the page head: an odd last fact spans the row instead of leaving an empty cell. */
+@media (max-width: 960px) {
+  .view .ph-aside .fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* Tables marked to stack: on a phone each row is a block of "label  value" lines, so nothing hides off the side. */
+@media (max-width: 560px) {
+  .view .table-wrap.stack { overflow-x: visible; }
+  .view .table-wrap.stack table, .view .table-wrap.stack tbody, .view .table-wrap.stack tr, .view .table-wrap.stack td { display: block; width: 100%; }
+  .view .table-wrap.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .view .table-wrap.stack tr { padding: 10px 16px; border-bottom: 1px solid var(--line-2); }
+  .view .table-wrap.stack tr:last-child { border-bottom: 0; }
+  .view .table-wrap.stack td { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 3px 0 !important; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .view .table-wrap.stack td::before { content: attr(data-label); font: 12px/20px var(--mono); color: var(--ink-3); }
+  .view .table-wrap.stack td[data-label=""]::before { content: none; }
+  .view .table-wrap.stack td[data-label=""] { grid-template-columns: 1fr; }
+  .view .table-wrap.stack td.num { font-family: var(--mono); }
+  .view .table-wrap.stack tbody tr:hover td { background: none; }
+}

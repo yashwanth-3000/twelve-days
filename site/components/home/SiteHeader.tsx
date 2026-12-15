@@ -1,15 +1,18 @@
 "use client";
 // The home page's bar: the section links follow the reader down the page (a pill slides to the section in
 // view), a pine rule along the bottom fills as the page is read, and "Open the desk" leads into the app.
+// On narrower screens the links sit in their own row under the brand and scroll sideways.
 import Link from "next/link";
 import { motion, useScroll, useSpring } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { snappy } from "@/lib/motion";
+import { Mark } from "@/components/mark";
 
 const LINKS: [string, string][] = [["what", "What it does"], ["how", "How it works"], ["found", "Findings"], ["stress", "Stress test"], ["pages", "Pages"], ["faq", "FAQ"]];
 
 export default function SiteHeader() {
   const [active, setActive] = useState<string | null>(null);
+  const nav = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 260, damping: 40, mass: 0.4 });
 
@@ -25,11 +28,19 @@ export default function SiteHeader() {
     return () => io.disconnect();
   }, []);
 
+  // When the row scrolls sideways, keep the section in view visible in it.
+  useEffect(() => {
+    const row = nav.current, a = active && row?.querySelector<HTMLElement>(`a[href="#${active}"]`);
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    const left = a ? a.offsetLeft - (row.clientWidth - a.offsetWidth) / 2 : 0;
+    row.scrollTo({ left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [active]);
+
   return (
     <header className="top site-top">
       <div className="top-inner">
-        <Link className="brand" href="/"><span className="mark" aria-hidden="true">12</span><strong>Twelve Days</strong></Link>
-        <nav className="tabs site-tabs" aria-label="Sections">
+        <Link className="brand" href="/"><Mark /><strong>Twelve Days</strong></Link>
+        <nav className="tabs site-tabs" aria-label="Sections" ref={nav}>
           {LINKS.map(([id, label]) => (
             <a key={id} href={"#" + id} aria-current={active === id ? "true" : undefined}>
               {active === id && <motion.span layoutId="site-pill" className="site-pill" transition={snappy} />}

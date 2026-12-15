@@ -12,7 +12,7 @@ const mono = localFont({ src: "./fonts/geist-mono-latin.woff2", weight: "100 900
 export const metadata: Metadata = {
   title: { default: "Twelve Days · the Christmas packing plan", template: "%s · Twelve Days" },
   description: "Which store orders reach the shelf by Christmas Eve, and the decisions that get the rest there, read from InterSystems Supply Chain Orchestrator.",
-  icons: { icon: "/twelvedays/icon.svg" },
+  icons: { icon: "/twelvedays/icon.png", apple: "/twelvedays/apple-icon.png" },
 };
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 

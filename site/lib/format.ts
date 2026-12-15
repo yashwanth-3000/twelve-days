@@ -33,3 +33,15 @@ export function dayName(s: string | null | undefined, withWeekday = true): strin
 }
 
 export const shortId = (uid: string) => String(uid).slice(0, 8);
+
+/** "Mon 11 Jan 2027": always with the year, for expiry dates. */
+export function dayYear(s: string | null | undefined): string {
+  if (!s) return NDASH;
+  return parseDay(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(",", "");
+}
+
+/** "1 lot", "3 lots". */
+export const plural = (n: number, one: string, many = one + "s") => num(n) + " " + (n === 1 ? one : many);
+
+/** Warehouse hours (Harrisburg PA) are given in America/New_York local time. */
+export const TZ = "ET";
