@@ -14,11 +14,16 @@ services:
       # live: WEATHER_MODE=live uses the Open-Meteo forecast API. WEATHER_URL overrides the address.
       - WEATHER_MODE=${WEATHER_MODE:-replay}
       - WEATHER_URL=${WEATHER_URL:-}
+    volumes:
+      # The desk's sign-in form starts filled in with this local install's login (the image's default
+      # SuperUser / SYS). Only this compose file adds it: the image alone, as hosted online, does not.
+      - ./docker/demo-login.json:/opt/twelvedays/web/demo.json:ro
     depends_on:
       weather:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS -o /dev/null -u SuperUser:SYS http://localhost:52773/api/SC/scdata/v1/backend-version || exit 1"]
+      # The public page: it answers once IRIS and its web server are up, whatever SuperUser's password is.
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:52773/twelvedays/ || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 30

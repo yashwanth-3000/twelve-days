@@ -1,11 +1,14 @@
+<img src="docs/images/logo.png" alt="Twelve Days logo: a gift tag marked 12" width="96" height="96">
+
 # Twelve Days
 
 **The packing plan for the run-up to Christmas, built on InterSystems Supply Chain Orchestrator.**
 
 **TL;DR** Twelve Days plans every open basket order day by day from SCO's own data. It finds that all
 216 orders wanted by Christmas Eve can reach the shelf in time if 12 are packed early and 82 promises
-are corrected, and it puts those decisions into SCO as Issues. A live weather forecast becomes a
-humidity risk per warehouse zone, also as SCO Issues. One `docker compose up -d --build` installs it all.
+are corrected, and it puts those decisions into SCO as Issues. A weather forecast (a recorded storm week
+by default, or live from Open-Meteo) becomes a humidity risk per warehouse zone, also as SCO Issues.
+One `docker compose up -d --build` installs it all.
 
 CrunchCo ships holiday gift baskets to 10 store customers. Twelve Days reads its orders, inventory lots,
 purchase orders and shipments from SCO and plans, day by day, when every open basket can be
@@ -46,8 +49,14 @@ What it does that SCO alone does not:
 
 ## Quick start
 
-You need Docker (Docker Desktop, colima or Linux Docker) and about 6 GB of free memory. With
-colima, clone under your home folder, because colima shares only `$HOME` with its VM.
+You need:
+
+- Docker (Docker Desktop, colima or Linux Docker) with about 6 GB of memory for containers;
+- about 10 GB of free disk: the SCO image is 6.5 GB, and the Twelve Days image adds about 0.6 GB;
+- internet access during the build, for the SCO image (the first build downloads it), the contest
+  dataset from GitHub and two Python wheels from PyPI.
+
+With colima, clone under your home folder, because colima shares only `$HOME` with its VM.
 
 ```bash
 git clone https://github.com/yashwanth-3000/twelve-days.git
@@ -72,9 +81,20 @@ When `docker compose ps` shows `twelve-days-sco` as healthy, open:
 | IRIS BI dashboard | http://localhost:52773/csp/sc/_DeepSee.UserPortal.DashboardViewer.zen?DASHBOARD=Twelve%20Days/Holiday%20Rush.dashboard |
 | Plan API | http://localhost:52773/api/twelvedays/v1/plan |
 | Printable plan (PDF) | http://localhost:52773/api/twelvedays/v1/plan/sheet |
-| SCO Issues raised by the plan | http://localhost:52773/api/SC/scdata/v1/issues |
+| SCO Issues (the plan's `PLAN-*` and the humidity `HUMIDITY-*`) | http://localhost:52773/api/SC/scdata/v1/issues |
 
 Ports 52773 and 1972 can be changed with `WEB_PORT=... SUPERSERVER_PORT=... docker compose up -d`.
+
+**If something goes wrong**
+
+| What you see | What to do |
+|---|---|
+| `port is already allocated` | Another IRIS uses 52773 or 1972: `WEB_PORT=52780 SUPERSERVER_PORT=1980 docker compose up -d --build`, then use port 52780 in the addresses above. |
+| The build stops at the dataset or the Python wheels | The build needs GitHub and PyPI; check the network or proxy and run the same command again. |
+| `no space left on device` | Free disk for Docker (`docker system df` shows what it uses); the build needs about 10 GB. |
+| `twelve-days-sco` is not healthy after 5 minutes | `docker compose logs sco` shows the install output; the last lines name what failed. |
+| The web page shows no decisions or humidity | The first forecast is read about a minute after the start; press **Re-plan** on the page, or wait a minute and reload. |
+| Starting over | `docker compose down`, then `docker compose up -d --build`. The image holds all the data, so a new container starts from the snapshot morning again. |
 
 ### Check that it works
 
@@ -93,27 +113,33 @@ python3 tests/check_bi_views.py dataset
 ```
 
 The checks write to SCO, as a user would: they plan again, refresh the forecast, and close and
-reopen one Issue. Run them on a test instance, not on data you care about.
+reopen one Issue. Run them on a test instance, not on data you care about. They sign in as
+`SuperUser` / `SYS`; set `IRIS_USER` and `IRIS_PASSWORD` to use another login. For an instance on
+another address, give it after the dataset folder (`python3 tests/check_plan.py dataset http://localhost:52780`;
+`check_web.py` takes it as its only argument).
 
 Each script prints one `PASS`/`FAIL` line per check and ends with `All checks passed`. The
-checks cover: lots 30, humidity 31, KPIs 78, plan 38, web pages 65, BI views 26.
+checks cover: lots 30, humidity 31, KPIs 78, plan 45, web pages 66, BI views 26.
 
 ### Or install with IPM
 
 The same application is an IPM package (`module.xml`), for an SCO Community Edition instance that
-is already running. IPM is not preinstalled on the SCO image, so install it in `%SYS` first and
-map it to `SC`. Open a terminal on the instance, for example with
+is already running. IPM is not preinstalled on the SCO image, so install it in `%SYS` first,
+then point it at the community registry and map it to every namespace, `SC` included
+(`enable -community` replaces the instance's IPM repository settings, so use it on an instance
+without repositories of its own). Open a terminal on the instance, for example with
 `docker exec -it <container> iris session IRIS -U %SYS`, then run:
 
 ```
 set r=##class(%Net.HttpRequest).%New(),r.Server="pm.community.intersystems.com",r.SSLConfiguration="ISC.FeatureTracker.SSL.Config" do r.Get("/packages/zpm/latest/installer"),$system.OBJ.LoadStream(r.HttpResponse.Data,"c")
-zpm "enable -map -ns SC"
+zpm "enable -community"
 zn "SC"
 zpm "install twelve-days"
 do ##class(TwelveDays.Setup.Package).Wait()
 ```
 
-From a clone, use `zpm "load /path/to/twelve-days"` in place of `zpm "install twelve-days"`.
+From a clone, use `zpm "load /path/to/twelve-days"` in place of `zpm "install twelve-days"`; the
+path is one the instance can read, for example a folder copied into the container with `docker cp`.
 IPM compiles the classes and copies the files. Then a setup process does what the Docker build
 does:
 
@@ -129,8 +155,12 @@ container next to an IPM install, so the storm week is replayed from the package
 `weather-replay` folder.
 
 To verify: `zpm "list"` shows `twelve-days 1.0.0`, the web page opens at `/twelvedays/`,
-and the checks above pass when given the instance's address as a second argument, for example
+and the checks above pass when given the instance's address, for example
 `python3 tests/check_plan.py dataset http://localhost:52773`.
+
+To remove it: `zpm "uninstall twelve-days"`. It takes out what the setup added to SCO (the weather
+items in the production, the web applications and roles, the KPI definitions, the dashboard and
+pivots, the cube data, the plan's own tables) and keeps the SCO Issues the plan raised and SCO's tables.
 
 ### Or host it on Developer Cloud
 
@@ -144,20 +174,26 @@ project from this repository with:
 | Variable `ADMIN_PASSWORD` | a password of your own for SuperUser (left unset, it becomes a random one) |
 | Variable `DEMO_PASSWORD` | optional; the demo login is `demo` / `holiday-rush` by default |
 
-The init method makes the container safe to put online: SuperUser, _SYSTEM and Admin lose the
-image's default password; the `demo` login has only SCO's API roles (`SC_SC_API_CRUD`,
-`SC_SC_API_Analytics`), so it can use every page, mark decisions done included, but cannot open
-the Management Portal; the storm week is replayed in process, since there is no replay container
-next to it; and every 30 minutes the decisions marked done by hand more than 30 minutes earlier are
-opened again, so the next visitor starts from the same morning.
+The init method makes the container safe to put online:
+
+- SuperUser, _SYSTEM and Admin lose the image's default password.
+- The `demo` login reads SCO through SCO's read-only API role (`SC_SC_API_RO`) and the IRIS BI
+  dashboard. It changes nothing in SCO except through the Twelve Days API: mark a decision done,
+  plan again, refresh the forecast. It cannot delete or edit SCO's data, Issues or KPI definitions,
+  and of the Management Portal it opens only the dashboards. The sign-in card shows this login,
+  with a button that fills it in.
+- The storm week is replayed in process, since there is no replay container next to it, and the
+  first forecast and plan run as soon as the container starts.
+- Every 30 minutes the decisions marked done by hand more than 30 minutes earlier are opened again,
+  so the next visitor starts from the same morning.
 
 ## Try it: a morning at the warehouse
 
-1. Open the **web page** and sign in. The scoreboard shows 216 of 216. Below it are the SCO KPIs and the baskets packed each day.
-2. Click **Fri 11 Dec** on the chart. The day sheet shows the inbound to receive, the lots to pick zone by zone (first expiring first, never one with 21 days or less to go), and the orders to pack.
+1. Open the **web page**, press **Open the desk** and sign in (the Docker install fills in `SuperUser` / `SYS` for you). The scoreboard shows 216 of 216. Below it are the SCO KPIs and the baskets packed each day.
+2. The day sheet under the chart opens on Fri 11 Dec (click any bar for another day). Its **Receive**, **Pick** and **Pack** tabs show the inbound to receive, the lots to pick zone by zone (first expiring first, never one with 21 days or less to go), and the orders to pack.
 3. Open **Decisions**. These are the plan's Issues, read straight from SCO. Mark one done with a note: it is closed in SCO. Press **Re-plan**: the plan runs again from SCO's data and the Issue stays closed.
 4. Open **Humidity**. The recorded storm week pushes the receiving dock to 100%. The zones show which lots will get damp and when. Each damp zone is an SCO Issue.
-5. Open **Print**. Pick the sections and their order, then open the PDF for the warehouse floor.
+5. Open **Print**. Pick the plan's sections and any of the IRIS BI dashboard's widgets, put them in order, then open the PDF for the warehouse floor.
 
 ## The four contest tasks
 
@@ -179,9 +215,9 @@ can ship. Every lot that expires sooner is listed with the reason it was skipped
 parameters: `shipDate`, `minDays`, `quantity` (when given, the answer also says which lots to pick
 to fill it) and `location`.
 
-**Humidity, worked out.** Winter air outside is nearly always above 85% relative humidity, so that
-number alone says little. What matters is how much water the air carries (its dew point) once it is
-warmed to each zone's own temperature. The plan computes that with the Magnus formula. A zone is at
+**Humidity, worked out.** Outdoor relative humidity in a winter storm is high (up to 100% in the
+recorded week), but it says little about a warehouse: what matters is how much water the air carries
+(its dew point) once it is warmed to each zone's own temperature. The plan computes that with the Magnus formula. A zone is at
 risk when a stored lot sits above its own humidity limit for 3 hours or more. The weather comes from
 a recorded storm week (default), or live from Open-Meteo with `WEATHER_MODE=live docker compose up -d`.
 Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -206,8 +242,11 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 |---|---|
 | `GET /api/twelvedays/v1/plan?outcome=&customer=` | scoreboard, days, every open order with its pack and shelf day, the inbound that Christmas baskets wait for, decisions |
 | `GET /api/twelvedays/v1/plan/day/{YYYY-MM-DD}` | the day sheet: what to receive, pick (by zone and lot) and pack |
-| `GET /api/twelvedays/v1/plan/sheet?sections=&from=&days=` | the printable plan as PDF |
+| `GET /api/twelvedays/v1/plan/sheet?sections=&from=&days=` | the printable plan as PDF; sections are `scoreboard`, `decisions`, `humidity`, `days` and `widget:{name}` for a dashboard widget, in the order given |
+| `GET /api/twelvedays/v1/plan/sheet/widgets` | the IRIS BI dashboard widgets the PDF can print |
 | `POST /api/twelvedays/v1/plan/refresh` | plans again and brings the Issues in step |
+| `POST /api/twelvedays/v1/decisions/{PLAN-… or HUMIDITY-…}/close` | closes one of the app's Issues in SCO with a note (`{"comment": "..."}`) |
+| `GET /api/twelvedays/v1/kpi/{name}?expandDimension=` | one of the app's Business KPIs: its definition and values, from SCO's KPI API |
 
 ## Bonus points
 
@@ -219,8 +258,8 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 | IPM Package Deployment | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. | + |
 | Online Demo | | |
 | Embedded Python | The packing planner, humidity physics, Issue sync and PDF are all `[Language = python]` methods running inside IRIS. | + |
-| Business Intelligence Visualization | IRIS BI: six cubes, eight SCO Business KPIs and the dashboard *Holiday Rush*. Tableau: SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, plan, decisions, lots, zone humidity), read live over JDBC with the driver inside the SCO image, and the Tableau workbook [bi/twelve-days.twb](bi/twelve-days.twb): pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call ([bi/README.md](bi/README.md)). | + |
-| Implement InterSystems Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), "organize widgets on a list, then print". The Print view lets the reader pick the plan's sections and their order, then builds a PDF for the warehouse floor (fpdf2, inside IRIS). | + |
+| Business Intelligence Visualization | IRIS BI: six cubes, eight SCO Business KPIs and the dashboard *Holiday Rush*. Tableau: eight SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, the plan, the chase list, decisions, lots, zone humidity, packing days), read live over JDBC with the driver inside the SCO image, and the Tableau workbook [bi/twelve-days.twb](bi/twelve-days.twb): pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call ([bi/README.md](bi/README.md)). | + |
+| Implement InterSystems Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), PDF reports for IRIS BI: put dashboard widgets in a list, then print that view as a PDF. The Print view lists the widgets of the IRIS BI dashboard *Holiday Rush* next to the plan's own sections; the reader picks and orders them, and IRIS runs each widget's pivot and draws its numbers and bars into one PDF (fpdf2, inside IRIS). `GET /api/twelvedays/v1/plan/sheet?sections=widget:supplierOnTime,widget:christmasPlan` prints two widgets. | + |
 | Find a bug in Supply Chain Orchestrator (first) | | |
 | Find a bug in Supply Chain Orchestrator (second) | | |
 | First Article on Developer Community | | |
@@ -231,19 +270,28 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 
 ```
 src/cls/TwelveDays/   ObjectScript and Embedded Python classes
+  API/                the REST API at /api/twelvedays/v1
   Plan/               packing planner, decisions, report, printable sheet
   Lots/  Humidity/    next-lot picker; zone humidity and Issues
+  Orders/             where each sales order stands (due, late for Christmas)
   Weather/            production hosts: poll service, forecast operation, process
   Cube/               IRIS BI cubes behind the Business KPIs
   BI/                 SQL views for Tableau (schema TwelveDays_BI)
-  Setup/              installer run at image build time
+  Data/               the plan's own tables, zones, humidity limits and weather hours
+  Web/                serves the built web pages at /twelvedays/
+  Util/               SCO API calls in process, dates, name lookups
+  Setup/              installer (Docker build and IPM), web apps, online demo, uninstall
 kpi/  dfi/            Business KPI definitions; IRIS BI pivots and dashboard
 data/                 our own dataset (see data/README.md)
+tools/                the script that made data/lot-zones.csv
+Dockerfile  docker/   the image: dataset fetch with checksums, Python wheels, install script
+docker-compose.yml    SCO and the weather replay service
+module.xml            the IPM package
 weather-replay/       recorded storm week and the small service that replays it
 web/                  the web pages, built and ready to serve (IRIS serves them; no Node needed)
 site/                 their Next.js source: cd site && npm install && npm run build writes web/
 bi/                   the Tableau workbook and how to connect it
-docs/images/           the screenshots in this README
+docs/images/          the logo and the screenshots in this README
 tests/                checks against the raw CSV files
 ```
 
