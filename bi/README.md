@@ -34,6 +34,9 @@ date).
 4. Pick the schema `TwelveDays_BI` and drag in the views below. A live connection follows every
    re-plan; an extract keeps a copy that opens without the server.
 
+Or skip steps 3 and 4: open [`twelve-days.twb`](twelve-days.twb), the finished report, and enter
+the password when Tableau asks for it.
+
 The driver registers `com.intersystems.jdbc.IRISDriver`, and Tableau finds it from the `jdbc:IRIS`
 prefix of the URL. Tableau calls this connector "limited support": it is generic JDBC, not a named
 InterSystems connector.
@@ -46,7 +49,7 @@ InterSystems connector.
 | `OrderInbound` | open store order and an inbound it waits for (1,250) | SalesOrderId, CustomerId, Customer, WantedByChristmas, InboundKind (`Supply shipment`, `Purchase order`), InboundId, SupplierId, Supplier, Expected |
 | `PlanOrders` | open store order (504) | SalesOrderId, CustomerId, Customer, Baskets, OrderValue, RequestedDelivery, CommittedDelivery, WantedByChristmas, Outcome, PackDay, OnShelf, DecidedPackDay, DecidedOnShelf, Repromise |
 | `ChaseList` | inbound Christmas baskets wait for | InboundId, InboundKind, SupplierId, Supplier, Parts, Expected, NeededBy, Overdue, WorstSlipDays, OrdersAtRisk, ValueAtRisk |
-| `Decisions` | plan decision (SCO Issue `PLAN-*`) | IssueId, Decision (`Pack early`, `Re-promise`, `Chase`), Description, Severity, Urgency, Status, Raised, Closed, Note |
+| `Decisions` | plan decision (SCO Issue `PLAN-*`) | IssueId, Decision (`Pack early`, `Re-promise`, `Chase`), CustomerId, Customer, SalesOrderId, SupplierId, Supplier, Description, Severity, Urgency, Status, Raised, Closed, Note |
 | `Lots` | inventory lot (120) | LotUid, LotNumber, PartId, Part, Zone, Quantity, Value, Expires, LastShipDay |
 | `ZoneHumidity` | warehouse zone and forecast hour | Zone, ZoneName, ForecastHour, Humidity, LotsAtRisk |
 | `PackingDays` | packing day in the plan | PackDay, Baskets, ChristmasBaskets, Capacity |
@@ -58,24 +61,45 @@ Definitions are the app's own:
 - **ShipmentValue** is units times the part's cost, because the dataset leaves shipment line
   values empty.
 - **LastShipDay** is 22 days before expiry: a lot ships on day D only if it expires after D + 21.
+- **Customer and Supplier in `Decisions`** come from the object each SCO Issue names
+  (`impactedObjectType`, `impactedObjectId`): the store for a re-promise, the store order for packing
+  early, the shipment or purchase order for a chase.
+- **Text columns keep their letter case when grouped.** IRIS groups strings by an uppercase
+  collation and would answer `GOLDEN OVEN BAKERY` to a `GROUP BY`, which is every query Tableau
+  sends; the views mark their text columns `%EXACT`.
 
 `tests/check_bi_views.py` checks every view against the raw CSV files and the app's APIs.
 
-## Building the report
+## The report
 
-The four sheets, then one dashboard:
+![Tableau dashboard: Ribbon & Box Packaging picked, with its late shipments, the 70 Christmas orders that wait on its deliveries, its chase row and the calls already raised in SCO](../docs/images/tableau.png)
 
-1. **On-time by supplier.** `SupplierShipments`, filter Outcome to `On time` and `Late`, Supplier on
-   Rows, `COUNT` of ShipmentId split by Outcome as a stacked bar (or the on-time share as a
-   calculated field). Golden Oven Bakery (186 of 292) and Prairie Crunch Snacks (159 of 267) stand out.
-2. **Late shipments.** `SupplierShipments` filtered to `Late`: RequestedDay, ArrivedDay, DaysLate,
-   Units, ShipmentValue, as a table or a DaysLate histogram.
-3. **Store orders waiting on this supplier.** `OrderInbound`, filtered to WantedByChristmas = `Yes`.
-   Show Customer, `COUNTD(SalesOrderId)` and the earliest Expected date, then join or blend
-   `PlanOrders` on SalesOrderId to show whether each order still reaches the shelf.
-4. **Whom to call.** `ChaseList` (inbound to chase, with WorstSlipDays and OrdersAtRisk) next to the
-   open `Decisions` (re-promise calls to stores).
+[`twelve-days.twb`](twelve-days.twb) has one dashboard, *Whom to call*, on four live data sources:
 
-Put them on one dashboard. Use sheet 1 as a filter action on Supplier for sheets 2 and 3, and
-Customer on sheet 3 as a filter on `Decisions`. Clicking a late supplier then shows its late
-shipments, the Christmas orders that depend on its deliveries, and the calls already raised in SCO.
+| Sheet | Data source | What it shows |
+|---|---|---|
+| On time by supplier | `SupplierShipments` | On-time and late shipments per supplier, worst on-time share first: Prairie Crunch Snacks (159 of 267) and Golden Oven Bakery (186 of 292) |
+| How late | `SupplierShipments` | Late shipments by days late |
+| Christmas orders waiting | `OrderInbound` related to `PlanOrders` on SalesOrderId | Christmas orders per store that wait on the supplier's inbound, coloured by the plan's outcome |
+| Inbound to chase | `ChaseList` | The inbound Christmas baskets wait for, with how late it can be and what is at risk |
+| Calls raised in SCO | `Decisions` (open) | The pack-early and re-promise Issues the plan already raised in SCO |
+
+Two filter actions make it a workflow. **Click a supplier**: the three sheets beside it show only that
+supplier. Ribbon & Box Packaging, for example, is late 7 times, 70 Christmas orders wait on its
+deliveries, and its inbound is on the chase list. **Click a store** in the orders chart: the SCO
+calls show only that store's. Golden Oven Bakery, with the most late shipments (106), shows no waiting orders:
+the orders its open shipments feed are not wanted by Christmas.
+
+To build the same report yourself, put the views together as in the table, with the two actions on
+Supplier (from `SupplierShipments` to the same field in `OrderInbound` and `ChaseList`) and
+Customer (from `OrderInbound` to `Decisions`).
+
+## IRIS over generic JDBC: what to know
+
+- **Use dates as Exact Date.** For Year, Month or Day, Tableau's SQL-92 dialect writes
+  `EXTRACT(...)`, which IRIS SQL does not have (it has `YEAR()`, `MONTH()`, `DATEPART()`). An exact
+  date is sent as the column itself.
+- **Two related views with the same column name.** Tableau groups by the select alias
+  (`GROUP BY "Customer"`), and IRIS reads that as the column, which both views have (SQLCODE -27).
+  The workbook's connection turns that off (`CAP_QUERY_GROUP_BY_ALIAS` = no). Build new sheets
+  inside `twelve-days.twb` to keep that setting.

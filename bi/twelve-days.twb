@@ -1,0 +1,956 @@
+<?xml version="1.0" encoding="utf-8"?>
+<workbook xmlns:user="http://www.tableausoftware.com/xml/user" source-build="2026.3.0 (20263.26.1120.1648)" source-platform="mac" version="18.1">
+  <document-format-change-manifest>
+    <AnimationOnByDefault/>
+    <MarkAnimation/>
+    <ObjectModelEncapsulateLegacy/>
+    <ObjectModelTableType/>
+    <SchemaViewerObjectModel/>
+    <SheetIdentifierTracking/>
+    <WindowsPersistSimpleIdentifiers/>
+  </document-format-change-manifest>
+  <datasources>
+    <datasource caption="Supplier shipments" inline="true" name="federated.td0shipments0000000000000000" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="jdbc:IRIS://localhost:1972/SC" name="genericjdbc.td0shipments0000000000000000c">
+            <connection class="genericjdbc" dbname="" dialect="genericjdbc" jdbcproperties="" jdbcurl="jdbc:IRIS://localhost:1972/SC" port="1972" schema="TwelveDays_BI" server="localhost" username="SuperUser" warehouse="">
+              <connection-customization class="genericjdbc" enabled="true" version="18.1">
+                <vendor name="genericjdbc"/>
+                <driver name="IRIS"/>
+                <customizations>
+                  <customization name="CAP_CONNECT_CUSTOM_SQL_WITHOUT_SCHEMA" value="no"/>
+                  <customization name="CAP_CREATE_TEMP_TABLES" value="no"/>
+                  <customization name="CAP_CUSTOM_NOSQL" value="no"/>
+                  <customization name="CAP_EXTRACT_ONLY" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_READ_COMMITTED" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_READ_UNCOMMITTED" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_REPEATABLE_READS" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_SERIALIZABLE" value="no"/>
+                  <customization name="CAP_JDBC_BIND_DETECT_ALIAS_CASE_FOLDING" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_EMPTY_CATALOG_NAME" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_DATABASES" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_SCHEMAS" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_TABLES" value="no"/>
+                  <customization name="CAP_QUERY_BOOLEXPR_TO_INTEXPR" value="yes"/>
+                  <customization name="CAP_QUERY_FROM_REQUIRES_ALIAS" value="no"/>
+                  <customization name="CAP_QUERY_GROUP_ALLOW_DUPLICATES" value="yes"/>
+                  <customization name="CAP_QUERY_GROUP_BY_ALIAS" value="no"/>
+                  <customization name="CAP_QUERY_GROUP_BY_DEGREE" value="no"/>
+                  <customization name="CAP_QUERY_HAVING_REQUIRES_GROUP_BY" value="no"/>
+                  <customization name="CAP_QUERY_HAVING_UNSUPPORTED" value="no"/>
+                  <customization name="CAP_QUERY_JOIN_ACROSS_SCHEMAS" value="no"/>
+                  <customization name="CAP_QUERY_JOIN_REQUIRES_SCOPE" value="no"/>
+                  <customization name="CAP_QUERY_NULL_REQUIRES_CAST" value="no"/>
+                  <customization name="CAP_QUERY_SELECT_ALIASES_SORTED" value="yes"/>
+                  <customization name="CAP_QUERY_SORT_BY_DEGREE" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERIES" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERIES_WITH_TOP" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERY_QUERY_CONTEXT" value="yes"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_LIMIT" value="no"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_ROWNUM" value="no"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_TOP" value="yes"/>
+                  <customization name="CAP_QUERY_TOP_0_METADATA" value="no"/>
+                  <customization name="CAP_QUERY_TOP_N" value="yes"/>
+                  <customization name="CAP_QUERY_WHERE_FALSE_METADATA" value="no"/>
+                  <customization name="CAP_SELECT_INTO" value="yes"/>
+                  <customization name="CAP_SELECT_TOP_INTO" value="yes"/>
+                  <customization name="CAP_SET_ISOLATION_LEVEL_VIA_ODBC_API" value="no"/>
+                  <customization name="CAP_SET_ISOLATION_LEVEL_VIA_SQL" value="no"/>
+                  <customization name="CAP_SUPPRESS_CONNECTION_POOLING" value="no"/>
+                  <customization name="CAP_SUPPRESS_DISCOVERY_QUERIES" value="no"/>
+                </customizations>
+              </connection-customization>
+            </connection>
+          </named-connection>
+        </named-connections>
+        <relation connection="genericjdbc.td0shipments0000000000000000c" name="SupplierShipments" table="[TwelveDays_BI].[SupplierShipments]" type="table"/>
+        <cols>
+          <map key="[ArrivedDay]" value="[SupplierShipments].[ArrivedDay]"/>
+          <map key="[DaysLate]" value="[SupplierShipments].[DaysLate]"/>
+          <map key="[EstimatedDay]" value="[SupplierShipments].[EstimatedDay]"/>
+          <map key="[Outcome]" value="[SupplierShipments].[Outcome]"/>
+          <map key="[RequestedDay]" value="[SupplierShipments].[RequestedDay]"/>
+          <map key="[ShipmentId]" value="[SupplierShipments].[ShipmentId]"/>
+          <map key="[ShipmentValue]" value="[SupplierShipments].[ShipmentValue]"/>
+          <map key="[Status]" value="[SupplierShipments].[Status]"/>
+          <map key="[Supplier]" value="[SupplierShipments].[Supplier]"/>
+          <map key="[SupplierId]" value="[SupplierShipments].[SupplierId]"/>
+          <map key="[Units]" value="[SupplierShipments].[Units]"/>
+        </cols>
+      </connection>
+      <aliases enabled="yes"/>
+      <column caption="Arrived Day" datatype="date" name="[ArrivedDay]" role="dimension" type="ordinal"/>
+      <column caption="Days Late" datatype="integer" name="[DaysLate]" role="dimension" type="ordinal"/>
+      <column caption="Estimated Day" datatype="date" name="[EstimatedDay]" role="dimension" type="ordinal"/>
+      <column caption="Outcome" datatype="string" name="[Outcome]" role="dimension" type="nominal"/>
+      <column caption="Requested Day" datatype="date" name="[RequestedDay]" role="dimension" type="ordinal"/>
+      <column caption="Shipment Id" datatype="string" name="[ShipmentId]" role="dimension" type="nominal"/>
+      <column caption="Shipment Value" datatype="real" default-format="c&quot;$&quot;#,##0;-&quot;$&quot;#,##0" name="[ShipmentValue]" role="measure" type="quantitative"/>
+      <column caption="Status" datatype="string" name="[Status]" role="dimension" type="nominal"/>
+      <column caption="Supplier" datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+      <column caption="Supplier Id" datatype="string" name="[SupplierId]" role="dimension" type="nominal"/>
+      <column caption="Units" datatype="real" default-format="n#,##0" name="[Units]" role="measure" type="quantitative"/>
+      <column caption="Shipments" datatype="integer" name="[Shipments]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="COUNT([ShipmentId])"/>
+      </column>
+      <column caption="On-time share" datatype="real" default-format="p0%" name="[OnTimeShare]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="SUM(IIF([Outcome] = &quot;On time&quot;, 1, 0)) / SUM(IIF([Outcome] = &quot;In transit&quot;, 0, 1))"/>
+      </column>
+      <column-instance column="[Outcome]" derivation="None" name="[none:Outcome:nk]" pivot="key" type="nominal"/>
+      <layout dim-ordering="alphabetic" measure-ordering="alphabetic" show-structure="true"/>
+      <style>
+        <style-rule element="mark">
+          <encoding attr="color" field="[none:Outcome:nk]" type="palette">
+            <map to="#1d6b40">
+              <bucket>"On time"</bucket>
+            </map>
+            <map to="#b45309">
+              <bucket>"Late"</bucket>
+            </map>
+            <map to="#a1a1aa">
+              <bucket>"In transit"</bucket>
+            </map>
+          </encoding>
+        </style-rule>
+      </style>
+    </datasource>
+    <datasource caption="Store orders and their inbound" inline="true" name="federated.td0storeorders00000000000000" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="jdbc:IRIS://localhost:1972/SC" name="genericjdbc.td0storeorders00000000000000c">
+            <connection class="genericjdbc" dbname="" dialect="genericjdbc" jdbcproperties="" jdbcurl="jdbc:IRIS://localhost:1972/SC" port="1972" schema="TwelveDays_BI" server="localhost" username="SuperUser" warehouse="">
+              <connection-customization class="genericjdbc" enabled="true" version="18.1">
+                <vendor name="genericjdbc"/>
+                <driver name="IRIS"/>
+                <customizations>
+                  <customization name="CAP_CONNECT_CUSTOM_SQL_WITHOUT_SCHEMA" value="no"/>
+                  <customization name="CAP_CREATE_TEMP_TABLES" value="no"/>
+                  <customization name="CAP_CUSTOM_NOSQL" value="no"/>
+                  <customization name="CAP_EXTRACT_ONLY" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_READ_COMMITTED" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_READ_UNCOMMITTED" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_REPEATABLE_READS" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_SERIALIZABLE" value="no"/>
+                  <customization name="CAP_JDBC_BIND_DETECT_ALIAS_CASE_FOLDING" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_EMPTY_CATALOG_NAME" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_DATABASES" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_SCHEMAS" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_TABLES" value="no"/>
+                  <customization name="CAP_QUERY_BOOLEXPR_TO_INTEXPR" value="yes"/>
+                  <customization name="CAP_QUERY_FROM_REQUIRES_ALIAS" value="no"/>
+                  <customization name="CAP_QUERY_GROUP_ALLOW_DUPLICATES" value="yes"/>
+                  <customization name="CAP_QUERY_GROUP_BY_ALIAS" value="no"/>
+                  <customization name="CAP_QUERY_GROUP_BY_DEGREE" value="no"/>
+                  <customization name="CAP_QUERY_HAVING_REQUIRES_GROUP_BY" value="no"/>
+                  <customization name="CAP_QUERY_HAVING_UNSUPPORTED" value="no"/>
+                  <customization name="CAP_QUERY_JOIN_ACROSS_SCHEMAS" value="no"/>
+                  <customization name="CAP_QUERY_JOIN_REQUIRES_SCOPE" value="no"/>
+                  <customization name="CAP_QUERY_NULL_REQUIRES_CAST" value="no"/>
+                  <customization name="CAP_QUERY_SELECT_ALIASES_SORTED" value="yes"/>
+                  <customization name="CAP_QUERY_SORT_BY_DEGREE" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERIES" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERIES_WITH_TOP" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERY_QUERY_CONTEXT" value="yes"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_LIMIT" value="no"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_ROWNUM" value="no"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_TOP" value="yes"/>
+                  <customization name="CAP_QUERY_TOP_0_METADATA" value="no"/>
+                  <customization name="CAP_QUERY_TOP_N" value="yes"/>
+                  <customization name="CAP_QUERY_WHERE_FALSE_METADATA" value="no"/>
+                  <customization name="CAP_SELECT_INTO" value="yes"/>
+                  <customization name="CAP_SELECT_TOP_INTO" value="yes"/>
+                  <customization name="CAP_SET_ISOLATION_LEVEL_VIA_ODBC_API" value="no"/>
+                  <customization name="CAP_SET_ISOLATION_LEVEL_VIA_SQL" value="no"/>
+                  <customization name="CAP_SUPPRESS_CONNECTION_POOLING" value="no"/>
+                  <customization name="CAP_SUPPRESS_DISCOVERY_QUERIES" value="no"/>
+                </customizations>
+              </connection-customization>
+            </connection>
+          </named-connection>
+        </named-connections>
+        <relation type="collection">
+          <relation connection="genericjdbc.td0storeorders00000000000000c" name="OrderInbound" table="[TwelveDays_BI].[OrderInbound]" type="table"/>
+          <relation connection="genericjdbc.td0storeorders00000000000000c" name="PlanOrders" table="[TwelveDays_BI].[PlanOrders]" type="table"/>
+        </relation>
+        <cols>
+          <map key="[Baskets]" value="[PlanOrders].[Baskets]"/>
+          <map key="[CommittedDelivery]" value="[PlanOrders].[CommittedDelivery]"/>
+          <map key="[Customer]" value="[OrderInbound].[Customer]"/>
+          <map key="[Customer (PlanOrders)]" value="[PlanOrders].[Customer]"/>
+          <map key="[CustomerId]" value="[OrderInbound].[CustomerId]"/>
+          <map key="[CustomerId (PlanOrders)]" value="[PlanOrders].[CustomerId]"/>
+          <map key="[DecidedOnShelf]" value="[PlanOrders].[DecidedOnShelf]"/>
+          <map key="[DecidedPackDay]" value="[PlanOrders].[DecidedPackDay]"/>
+          <map key="[Expected]" value="[OrderInbound].[Expected]"/>
+          <map key="[InboundId]" value="[OrderInbound].[InboundId]"/>
+          <map key="[InboundKind]" value="[OrderInbound].[InboundKind]"/>
+          <map key="[OnShelf]" value="[PlanOrders].[OnShelf]"/>
+          <map key="[OrderValue]" value="[PlanOrders].[OrderValue]"/>
+          <map key="[Outcome]" value="[PlanOrders].[Outcome]"/>
+          <map key="[PackDay]" value="[PlanOrders].[PackDay]"/>
+          <map key="[Repromise]" value="[PlanOrders].[Repromise]"/>
+          <map key="[RequestedDelivery]" value="[PlanOrders].[RequestedDelivery]"/>
+          <map key="[SalesOrderId]" value="[OrderInbound].[SalesOrderId]"/>
+          <map key="[SalesOrderId (PlanOrders)]" value="[PlanOrders].[SalesOrderId]"/>
+          <map key="[Supplier]" value="[OrderInbound].[Supplier]"/>
+          <map key="[SupplierId]" value="[OrderInbound].[SupplierId]"/>
+          <map key="[WantedByChristmas]" value="[OrderInbound].[WantedByChristmas]"/>
+          <map key="[WantedByChristmas (PlanOrders)]" value="[PlanOrders].[WantedByChristmas]"/>
+        </cols>
+      </connection>
+      <aliases enabled="yes"/>
+      <column caption="Baskets" datatype="integer" name="[Baskets]" role="measure" type="quantitative"/>
+      <column caption="Committed Delivery" datatype="date" name="[CommittedDelivery]" role="dimension" type="ordinal"/>
+      <column caption="Customer" datatype="string" name="[Customer]" role="dimension" type="nominal"/>
+      <column caption="Customer (Plan Orders)" datatype="string" name="[Customer (PlanOrders)]" role="dimension" type="nominal"/>
+      <column caption="Customer Id" datatype="string" name="[CustomerId]" role="dimension" type="nominal"/>
+      <column caption="Customer Id (Plan Orders)" datatype="string" name="[CustomerId (PlanOrders)]" role="dimension" type="nominal"/>
+      <column caption="Decided On Shelf" datatype="date" name="[DecidedOnShelf]" role="dimension" type="ordinal"/>
+      <column caption="Decided Pack Day" datatype="date" name="[DecidedPackDay]" role="dimension" type="ordinal"/>
+      <column caption="Expected inbound" datatype="date" name="[Expected]" role="dimension" type="ordinal"/>
+      <column caption="Inbound Id" datatype="string" name="[InboundId]" role="dimension" type="nominal"/>
+      <column caption="Inbound Kind" datatype="string" name="[InboundKind]" role="dimension" type="nominal"/>
+      <column caption="On Shelf" datatype="date" name="[OnShelf]" role="dimension" type="ordinal"/>
+      <column caption="Order Value" datatype="real" name="[OrderValue]" role="measure" type="quantitative"/>
+      <column caption="Plan outcome" datatype="string" name="[Outcome]" role="dimension" type="nominal"/>
+      <column caption="Pack Day" datatype="date" name="[PackDay]" role="dimension" type="ordinal"/>
+      <column caption="Repromise" datatype="string" name="[Repromise]" role="dimension" type="nominal"/>
+      <column caption="Requested Delivery" datatype="date" name="[RequestedDelivery]" role="dimension" type="ordinal"/>
+      <column caption="Sales Order Id" datatype="string" name="[SalesOrderId]" role="dimension" type="nominal"/>
+      <column caption="Sales Order Id (Plan Orders)" datatype="string" name="[SalesOrderId (PlanOrders)]" role="dimension" type="nominal"/>
+      <column caption="Supplier" datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+      <column caption="Supplier Id" datatype="string" name="[SupplierId]" role="dimension" type="nominal"/>
+      <column caption="Wanted By Christmas" datatype="string" name="[WantedByChristmas]" role="dimension" type="nominal"/>
+      <column caption="Wanted By Christmas (Plan Orders)" datatype="string" name="[WantedByChristmas (PlanOrders)]" role="dimension" type="nominal"/>
+      <column caption="Christmas orders" datatype="integer" name="[ChristmasOrders]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="COUNTD([SalesOrderId])"/>
+      </column>
+      <column-instance column="[Outcome]" derivation="None" name="[none:Outcome:nk]" pivot="key" type="nominal"/>
+      <layout dim-ordering="alphabetic" measure-ordering="alphabetic" show-structure="true"/>
+      <style>
+        <style-rule element="mark">
+          <encoding attr="color" field="[none:Outcome:nk]" type="palette">
+            <map to="#1d6b40">
+              <bucket>"On the shelf by Christmas Eve"</bucket>
+            </map>
+            <map to="#6cc596">
+              <bucket>"Pack early"</bucket>
+            </map>
+            <map to="#dc2626">
+              <bucket>"After Christmas"</bucket>
+            </map>
+          </encoding>
+        </style-rule>
+      </style>
+      <object-graph>
+        <objects>
+          <object caption="OrderInbound" id="OrderInbound_TD0STORE000000000000000000000000">
+            <properties context="">
+              <relation connection="genericjdbc.td0storeorders00000000000000c" name="OrderInbound" table="[TwelveDays_BI].[OrderInbound]" type="table"/>
+            </properties>
+          </object>
+          <object caption="PlanOrders" id="PlanOrders_TD0STORE000000000000000000000001">
+            <properties context="">
+              <relation connection="genericjdbc.td0storeorders00000000000000c" name="PlanOrders" table="[TwelveDays_BI].[PlanOrders]" type="table"/>
+            </properties>
+          </object>
+        </objects>
+        <relationships>
+          <relationship>
+            <expression op="=">
+              <expression op="[SalesOrderId]"/>
+              <expression op="[SalesOrderId (PlanOrders)]"/>
+            </expression>
+            <first-end-point object-id="OrderInbound_TD0STORE000000000000000000000000"/>
+            <second-end-point object-id="PlanOrders_TD0STORE000000000000000000000001"/>
+          </relationship>
+        </relationships>
+      </object-graph>
+    </datasource>
+    <datasource caption="Chase list" inline="true" name="federated.td0chaselist0000000000000000" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="jdbc:IRIS://localhost:1972/SC" name="genericjdbc.td0chaselist0000000000000000c">
+            <connection class="genericjdbc" dbname="" dialect="genericjdbc" jdbcproperties="" jdbcurl="jdbc:IRIS://localhost:1972/SC" port="1972" schema="TwelveDays_BI" server="localhost" username="SuperUser" warehouse="">
+              <connection-customization class="genericjdbc" enabled="true" version="18.1">
+                <vendor name="genericjdbc"/>
+                <driver name="IRIS"/>
+                <customizations>
+                  <customization name="CAP_CONNECT_CUSTOM_SQL_WITHOUT_SCHEMA" value="no"/>
+                  <customization name="CAP_CREATE_TEMP_TABLES" value="no"/>
+                  <customization name="CAP_CUSTOM_NOSQL" value="no"/>
+                  <customization name="CAP_EXTRACT_ONLY" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_READ_COMMITTED" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_READ_UNCOMMITTED" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_REPEATABLE_READS" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_SERIALIZABLE" value="no"/>
+                  <customization name="CAP_JDBC_BIND_DETECT_ALIAS_CASE_FOLDING" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_EMPTY_CATALOG_NAME" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_DATABASES" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_SCHEMAS" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_TABLES" value="no"/>
+                  <customization name="CAP_QUERY_BOOLEXPR_TO_INTEXPR" value="yes"/>
+                  <customization name="CAP_QUERY_FROM_REQUIRES_ALIAS" value="no"/>
+                  <customization name="CAP_QUERY_GROUP_ALLOW_DUPLICATES" value="yes"/>
+                  <customization name="CAP_QUERY_GROUP_BY_ALIAS" value="no"/>
+                  <customization name="CAP_QUERY_GROUP_BY_DEGREE" value="no"/>
+                  <customization name="CAP_QUERY_HAVING_REQUIRES_GROUP_BY" value="no"/>
+                  <customization name="CAP_QUERY_HAVING_UNSUPPORTED" value="no"/>
+                  <customization name="CAP_QUERY_JOIN_ACROSS_SCHEMAS" value="no"/>
+                  <customization name="CAP_QUERY_JOIN_REQUIRES_SCOPE" value="no"/>
+                  <customization name="CAP_QUERY_NULL_REQUIRES_CAST" value="no"/>
+                  <customization name="CAP_QUERY_SELECT_ALIASES_SORTED" value="yes"/>
+                  <customization name="CAP_QUERY_SORT_BY_DEGREE" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERIES" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERIES_WITH_TOP" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERY_QUERY_CONTEXT" value="yes"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_LIMIT" value="no"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_ROWNUM" value="no"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_TOP" value="yes"/>
+                  <customization name="CAP_QUERY_TOP_0_METADATA" value="no"/>
+                  <customization name="CAP_QUERY_TOP_N" value="yes"/>
+                  <customization name="CAP_QUERY_WHERE_FALSE_METADATA" value="no"/>
+                  <customization name="CAP_SELECT_INTO" value="yes"/>
+                  <customization name="CAP_SELECT_TOP_INTO" value="yes"/>
+                  <customization name="CAP_SET_ISOLATION_LEVEL_VIA_ODBC_API" value="no"/>
+                  <customization name="CAP_SET_ISOLATION_LEVEL_VIA_SQL" value="no"/>
+                  <customization name="CAP_SUPPRESS_CONNECTION_POOLING" value="no"/>
+                  <customization name="CAP_SUPPRESS_DISCOVERY_QUERIES" value="no"/>
+                </customizations>
+              </connection-customization>
+            </connection>
+          </named-connection>
+        </named-connections>
+        <relation connection="genericjdbc.td0chaselist0000000000000000c" name="ChaseList" table="[TwelveDays_BI].[ChaseList]" type="table"/>
+        <cols>
+          <map key="[Expected]" value="[ChaseList].[Expected]"/>
+          <map key="[InboundId]" value="[ChaseList].[InboundId]"/>
+          <map key="[InboundKind]" value="[ChaseList].[InboundKind]"/>
+          <map key="[NeededBy]" value="[ChaseList].[NeededBy]"/>
+          <map key="[OrdersAtRisk]" value="[ChaseList].[OrdersAtRisk]"/>
+          <map key="[Overdue]" value="[ChaseList].[Overdue]"/>
+          <map key="[Parts]" value="[ChaseList].[Parts]"/>
+          <map key="[Supplier]" value="[ChaseList].[Supplier]"/>
+          <map key="[SupplierId]" value="[ChaseList].[SupplierId]"/>
+          <map key="[ValueAtRisk]" value="[ChaseList].[ValueAtRisk]"/>
+          <map key="[WorstSlipDays]" value="[ChaseList].[WorstSlipDays]"/>
+        </cols>
+      </connection>
+      <aliases enabled="yes"/>
+      <column caption="Expected" datatype="date" name="[Expected]" role="dimension" type="ordinal"/>
+      <column caption="Inbound Id" datatype="string" name="[InboundId]" role="dimension" type="nominal"/>
+      <column caption="Inbound Kind" datatype="string" name="[InboundKind]" role="dimension" type="nominal"/>
+      <column caption="Needed By" datatype="date" name="[NeededBy]" role="dimension" type="ordinal"/>
+      <column caption="At risk" datatype="integer" default-format="n#,##0" name="[OrdersAtRisk]" role="measure" type="quantitative"/>
+      <column caption="Overdue" datatype="string" name="[Overdue]" role="dimension" type="nominal"/>
+      <column caption="Parts" datatype="string" name="[Parts]" role="dimension" type="nominal"/>
+      <column caption="Supplier" datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+      <column caption="Supplier Id" datatype="string" name="[SupplierId]" role="dimension" type="nominal"/>
+      <column caption="Value" datatype="real" default-format="c&quot;$&quot;#,##0;-&quot;$&quot;#,##0" name="[ValueAtRisk]" role="measure" type="quantitative"/>
+      <column caption="Slip days" datatype="integer" default-format="n#,##0" name="[WorstSlipDays]" role="measure" type="quantitative"/>
+      <layout dim-ordering="alphabetic" measure-ordering="alphabetic" show-structure="true"/>
+    </datasource>
+    <datasource caption="Decisions" inline="true" name="federated.td0decisions0000000000000000" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="jdbc:IRIS://localhost:1972/SC" name="genericjdbc.td0decisions0000000000000000c">
+            <connection class="genericjdbc" dbname="" dialect="genericjdbc" jdbcproperties="" jdbcurl="jdbc:IRIS://localhost:1972/SC" port="1972" schema="TwelveDays_BI" server="localhost" username="SuperUser" warehouse="">
+              <connection-customization class="genericjdbc" enabled="true" version="18.1">
+                <vendor name="genericjdbc"/>
+                <driver name="IRIS"/>
+                <customizations>
+                  <customization name="CAP_CONNECT_CUSTOM_SQL_WITHOUT_SCHEMA" value="no"/>
+                  <customization name="CAP_CREATE_TEMP_TABLES" value="no"/>
+                  <customization name="CAP_CUSTOM_NOSQL" value="no"/>
+                  <customization name="CAP_EXTRACT_ONLY" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_READ_COMMITTED" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_READ_UNCOMMITTED" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_REPEATABLE_READS" value="no"/>
+                  <customization name="CAP_ISOLATION_LEVEL_SERIALIZABLE" value="no"/>
+                  <customization name="CAP_JDBC_BIND_DETECT_ALIAS_CASE_FOLDING" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_EMPTY_CATALOG_NAME" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_DATABASES" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_SCHEMAS" value="no"/>
+                  <customization name="CAP_JDBC_SUPPRESS_ENUMERATE_TABLES" value="no"/>
+                  <customization name="CAP_QUERY_BOOLEXPR_TO_INTEXPR" value="yes"/>
+                  <customization name="CAP_QUERY_FROM_REQUIRES_ALIAS" value="no"/>
+                  <customization name="CAP_QUERY_GROUP_ALLOW_DUPLICATES" value="yes"/>
+                  <customization name="CAP_QUERY_GROUP_BY_ALIAS" value="no"/>
+                  <customization name="CAP_QUERY_GROUP_BY_DEGREE" value="no"/>
+                  <customization name="CAP_QUERY_HAVING_REQUIRES_GROUP_BY" value="no"/>
+                  <customization name="CAP_QUERY_HAVING_UNSUPPORTED" value="no"/>
+                  <customization name="CAP_QUERY_JOIN_ACROSS_SCHEMAS" value="no"/>
+                  <customization name="CAP_QUERY_JOIN_REQUIRES_SCOPE" value="no"/>
+                  <customization name="CAP_QUERY_NULL_REQUIRES_CAST" value="no"/>
+                  <customization name="CAP_QUERY_SELECT_ALIASES_SORTED" value="yes"/>
+                  <customization name="CAP_QUERY_SORT_BY_DEGREE" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERIES" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERIES_WITH_TOP" value="yes"/>
+                  <customization name="CAP_QUERY_SUBQUERY_QUERY_CONTEXT" value="yes"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_LIMIT" value="no"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_ROWNUM" value="no"/>
+                  <customization name="CAP_QUERY_TOPSTYLE_TOP" value="yes"/>
+                  <customization name="CAP_QUERY_TOP_0_METADATA" value="no"/>
+                  <customization name="CAP_QUERY_TOP_N" value="yes"/>
+                  <customization name="CAP_QUERY_WHERE_FALSE_METADATA" value="no"/>
+                  <customization name="CAP_SELECT_INTO" value="yes"/>
+                  <customization name="CAP_SELECT_TOP_INTO" value="yes"/>
+                  <customization name="CAP_SET_ISOLATION_LEVEL_VIA_ODBC_API" value="no"/>
+                  <customization name="CAP_SET_ISOLATION_LEVEL_VIA_SQL" value="no"/>
+                  <customization name="CAP_SUPPRESS_CONNECTION_POOLING" value="no"/>
+                  <customization name="CAP_SUPPRESS_DISCOVERY_QUERIES" value="no"/>
+                </customizations>
+              </connection-customization>
+            </connection>
+          </named-connection>
+        </named-connections>
+        <relation connection="genericjdbc.td0decisions0000000000000000c" name="Decisions" table="[TwelveDays_BI].[Decisions]" type="table"/>
+        <cols>
+          <map key="[Closed]" value="[Decisions].[Closed]"/>
+          <map key="[Customer]" value="[Decisions].[Customer]"/>
+          <map key="[CustomerId]" value="[Decisions].[CustomerId]"/>
+          <map key="[Decision]" value="[Decisions].[Decision]"/>
+          <map key="[Description]" value="[Decisions].[Description]"/>
+          <map key="[IssueId]" value="[Decisions].[IssueId]"/>
+          <map key="[Note]" value="[Decisions].[Note]"/>
+          <map key="[Raised]" value="[Decisions].[Raised]"/>
+          <map key="[SalesOrderId]" value="[Decisions].[SalesOrderId]"/>
+          <map key="[Severity]" value="[Decisions].[Severity]"/>
+          <map key="[Status]" value="[Decisions].[Status]"/>
+          <map key="[Supplier]" value="[Decisions].[Supplier]"/>
+          <map key="[SupplierId]" value="[Decisions].[SupplierId]"/>
+          <map key="[Urgency]" value="[Decisions].[Urgency]"/>
+        </cols>
+      </connection>
+      <aliases enabled="yes"/>
+      <column caption="Closed" datatype="datetime" name="[Closed]" role="dimension" type="ordinal"/>
+      <column caption="Customer" datatype="string" name="[Customer]" role="dimension" type="nominal"/>
+      <column caption="Customer Id" datatype="string" name="[CustomerId]" role="dimension" type="nominal"/>
+      <column caption="Decision" datatype="string" name="[Decision]" role="dimension" type="nominal"/>
+      <column caption="Description" datatype="string" name="[Description]" role="dimension" type="nominal"/>
+      <column caption="Issue Id" datatype="string" name="[IssueId]" role="dimension" type="nominal"/>
+      <column caption="Note" datatype="string" name="[Note]" role="dimension" type="nominal"/>
+      <column caption="Raised" datatype="datetime" name="[Raised]" role="dimension" type="ordinal"/>
+      <column caption="Sales Order Id" datatype="string" name="[SalesOrderId]" role="dimension" type="nominal"/>
+      <column caption="Severity" datatype="integer" default-format="n#,##0" name="[Severity]" role="measure" type="quantitative"/>
+      <column caption="Status" datatype="string" name="[Status]" role="dimension" type="nominal"/>
+      <column caption="Supplier" datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+      <column caption="Supplier Id" datatype="string" name="[SupplierId]" role="dimension" type="nominal"/>
+      <column caption="Urgency" datatype="integer" default-format="n#,##0" name="[Urgency]" role="measure" type="quantitative"/>
+      <layout dim-ordering="alphabetic" measure-ordering="alphabetic" show-structure="true"/>
+    </datasource>
+  </datasources>
+  <actions>
+    <action caption="Pick a supplier" name="[Action1_9C2521EC2BF6564186688D74C4A13B90]">
+      <activation auto-clear="true" type="on-select"/>
+      <source dashboard="Whom to call" type="sheet" worksheet="On time by supplier"/>
+      <link caption="Pick a supplier" delimiter="," escape="\" expression="tsl:Whom%20to%20call?%5Bfederated.td0chaselist0000000000000000%5D.%5BSupplier%5D~s0=&lt;[federated.td0shipments0000000000000000].[Supplier]~na&gt;&amp;%5Bfederated.td0shipments0000000000000000%5D.%5BSupplier%5D~s0=&lt;[federated.td0shipments0000000000000000].[Supplier]~na&gt;&amp;%5Bfederated.td0storeorders00000000000000%5D.%5BSupplier%5D~s0=&lt;[federated.td0shipments0000000000000000].[Supplier]~na&gt;" include-null="true" multi-select="true" url-escape="true"/>
+      <command command="tsc:tsl-filter">
+        <param name="exclude" value="On time by supplier,Calls raised in SCO"/>
+        <param name="target" value="Whom to call"/>
+      </command>
+    </action>
+    <action caption="Pick a store" name="[Action2_045A472D3AEE5D1B8D08D20656476A73]">
+      <activation auto-clear="true" type="on-select"/>
+      <source dashboard="Whom to call" type="sheet" worksheet="Christmas orders waiting"/>
+      <link caption="Pick a store" delimiter="," escape="\" expression="tsl:Whom%20to%20call?%5Bfederated.td0decisions0000000000000000%5D.%5BCustomer%5D~s0=&lt;[federated.td0storeorders00000000000000].[Customer]~na&gt;" include-null="true" multi-select="true" url-escape="true"/>
+      <command command="tsc:tsl-filter">
+        <param name="exclude" value="On time by supplier,How late,Christmas orders waiting,Inbound to chase"/>
+        <param name="target" value="Whom to call"/>
+      </command>
+    </action>
+    <datasources>
+      <datasource caption="Chase list" name="federated.td0chaselist0000000000000000"/>
+      <datasource caption="Decisions" name="federated.td0decisions0000000000000000"/>
+      <datasource caption="Supplier shipments" name="federated.td0shipments0000000000000000"/>
+      <datasource caption="Store orders and their inbound" name="federated.td0storeorders00000000000000"/>
+    </datasources>
+    <datasource-dependencies datasource="federated.td0chaselist0000000000000000">
+      <column caption="Supplier" datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+    </datasource-dependencies>
+    <datasource-dependencies datasource="federated.td0decisions0000000000000000">
+      <column caption="Customer" datatype="string" name="[Customer]" role="dimension" type="nominal"/>
+    </datasource-dependencies>
+    <datasource-dependencies datasource="federated.td0shipments0000000000000000">
+      <column caption="Supplier" datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+    </datasource-dependencies>
+    <datasource-dependencies datasource="federated.td0storeorders00000000000000">
+      <column caption="Customer" datatype="string" name="[Customer]" role="dimension" type="nominal"/>
+      <column caption="Supplier" datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+    </datasource-dependencies>
+  </actions>
+  <worksheets>
+    <worksheet name="On time by supplier">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run>On time by supplier (click one)</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Supplier shipments" name="federated.td0shipments0000000000000000"/>
+          </datasources>
+          <datasource-dependencies datasource="federated.td0shipments0000000000000000">
+            <column caption="On-time share" datatype="real" default-format="p0%" name="[OnTimeShare]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="SUM(IIF([Outcome] = &quot;On time&quot;, 1, 0)) / SUM(IIF([Outcome] = &quot;In transit&quot;, 0, 1))"/>
+            </column>
+            <column datatype="string" name="[Outcome]" role="dimension" type="nominal"/>
+            <column caption="Shipments" datatype="integer" name="[Shipments]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="COUNT([ShipmentId])"/>
+            </column>
+            <column datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+            <column-instance column="[Outcome]" derivation="None" name="[none:Outcome:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Supplier]" derivation="None" name="[none:Supplier:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[OnTimeShare]" derivation="User" name="[usr:OnTimeShare:qk]" pivot="key" type="quantitative"/>
+            <column-instance column="[Shipments]" derivation="User" name="[usr:Shipments:qk]" pivot="key" type="quantitative"/>
+          </datasource-dependencies>
+          <filter class="categorical" column="[federated.td0shipments0000000000000000].[none:Outcome:nk]">
+            <groupfilter function="union" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate">
+              <groupfilter function="member" level="[none:Outcome:nk]" member="&quot;Late&quot;"/>
+              <groupfilter function="member" level="[none:Outcome:nk]" member="&quot;On time&quot;"/>
+            </groupfilter>
+          </filter>
+          <sort class="computed" column="[federated.td0shipments0000000000000000].[none:Supplier:nk]" direction="ASC" using="[federated.td0shipments0000000000000000].[usr:OnTimeShare:qk]"/>
+          <slices>
+            <column>[federated.td0shipments0000000000000000].[none:Outcome:nk]</column>
+          </slices>
+          <aggregation value="true"/>
+        </view>
+        <style/>
+        <panes>
+          <pane selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto"/>
+            </view>
+            <mark class="Bar"/>
+            <encodings>
+              <color column="[federated.td0shipments0000000000000000].[none:Outcome:nk]"/>
+              <tooltip column="[federated.td0shipments0000000000000000].[usr:OnTimeShare:qk]"/>
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[federated.td0shipments0000000000000000].[none:Supplier:nk]</rows>
+        <cols>[federated.td0shipments0000000000000000].[usr:Shipments:qk]</cols>
+      </table>
+      <simple-id uuid="{5254831C-D90E-5EDE-9CA1-01E18F45CA9D}"/>
+    </worksheet>
+    <worksheet name="How late">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run>Late shipments by days late</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Supplier shipments" name="federated.td0shipments0000000000000000"/>
+          </datasources>
+          <datasource-dependencies datasource="federated.td0shipments0000000000000000">
+            <column datatype="integer" name="[DaysLate]" role="dimension" type="ordinal"/>
+            <column datatype="string" name="[Outcome]" role="dimension" type="nominal"/>
+            <column datatype="real" default-format="c&quot;$&quot;#,##0;-&quot;$&quot;#,##0" name="[ShipmentValue]" role="measure" type="quantitative"/>
+            <column caption="Shipments" datatype="integer" name="[Shipments]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="COUNT([ShipmentId])"/>
+            </column>
+            <column datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+            <column datatype="real" default-format="n#,##0" name="[Units]" role="measure" type="quantitative"/>
+            <column-instance column="[DaysLate]" derivation="None" name="[none:DaysLate:ok]" pivot="key" type="ordinal"/>
+            <column-instance column="[Outcome]" derivation="None" name="[none:Outcome:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Supplier]" derivation="None" name="[none:Supplier:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[ShipmentValue]" derivation="Sum" name="[sum:ShipmentValue:qk]" pivot="key" type="quantitative"/>
+            <column-instance column="[Units]" derivation="Sum" name="[sum:Units:qk]" pivot="key" type="quantitative"/>
+            <column-instance column="[Shipments]" derivation="User" name="[usr:Shipments:qk]" pivot="key" type="quantitative"/>
+          </datasource-dependencies>
+          <filter class="categorical" column="[federated.td0shipments0000000000000000].[none:Outcome:nk]">
+            <groupfilter function="union" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate">
+              <groupfilter function="member" level="[none:Outcome:nk]" member="&quot;Late&quot;"/>
+            </groupfilter>
+          </filter>
+          <slices>
+            <column>[federated.td0shipments0000000000000000].[none:Outcome:nk]</column>
+          </slices>
+          <aggregation value="true"/>
+        </view>
+        <style/>
+        <panes>
+          <pane selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto"/>
+            </view>
+            <mark class="Bar"/>
+            <encodings>
+              <color column="[federated.td0shipments0000000000000000].[none:Outcome:nk]"/>
+              <lod column="[federated.td0shipments0000000000000000].[none:Supplier:nk]"/>
+              <tooltip column="[federated.td0shipments0000000000000000].[sum:ShipmentValue:qk]"/>
+              <tooltip column="[federated.td0shipments0000000000000000].[sum:Units:qk]"/>
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[federated.td0shipments0000000000000000].[usr:Shipments:qk]</rows>
+        <cols>[federated.td0shipments0000000000000000].[none:DaysLate:ok]</cols>
+      </table>
+      <simple-id uuid="{904E8F82-9402-5629-BD0F-8DFBE14584DC}"/>
+    </worksheet>
+    <worksheet name="Christmas orders waiting">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run>Christmas orders waiting on this supplier (click a store)</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Store orders and their inbound" name="federated.td0storeorders00000000000000"/>
+          </datasources>
+          <datasource-dependencies datasource="federated.td0storeorders00000000000000">
+            <column caption="Christmas orders" datatype="integer" name="[ChristmasOrders]" role="measure" type="quantitative">
+              <calculation class="tableau" formula="COUNTD([SalesOrderId])"/>
+            </column>
+            <column datatype="string" name="[Customer]" role="dimension" type="nominal"/>
+            <column datatype="date" name="[Expected]" role="dimension" type="ordinal"/>
+            <column datatype="string" name="[Outcome]" role="dimension" type="nominal"/>
+            <column datatype="string" name="[WantedByChristmas]" role="dimension" type="nominal"/>
+            <column-instance column="[Expected]" derivation="Min" name="[min:Expected:qk]" pivot="key" type="quantitative"/>
+            <column-instance column="[Customer]" derivation="None" name="[none:Customer:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Outcome]" derivation="None" name="[none:Outcome:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[WantedByChristmas]" derivation="None" name="[none:WantedByChristmas:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[ChristmasOrders]" derivation="User" name="[usr:ChristmasOrders:qk]" pivot="key" type="quantitative"/>
+          </datasource-dependencies>
+          <filter class="categorical" column="[federated.td0storeorders00000000000000].[none:WantedByChristmas:nk]">
+            <groupfilter function="union" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate">
+              <groupfilter function="member" level="[none:WantedByChristmas:nk]" member="&quot;Yes&quot;"/>
+            </groupfilter>
+          </filter>
+          <slices>
+            <column>[federated.td0storeorders00000000000000].[none:WantedByChristmas:nk]</column>
+          </slices>
+          <aggregation value="true"/>
+        </view>
+        <style/>
+        <panes>
+          <pane selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto"/>
+            </view>
+            <mark class="Bar"/>
+            <encodings>
+              <color column="[federated.td0storeorders00000000000000].[none:Outcome:nk]"/>
+              <tooltip column="[federated.td0storeorders00000000000000].[min:Expected:qk]"/>
+            </encodings>
+            <style>
+              <style-rule element="mark">
+                <format attr="mark-labels-show" value="true"/>
+              </style-rule>
+            </style>
+          </pane>
+        </panes>
+        <rows>[federated.td0storeorders00000000000000].[none:Customer:nk]</rows>
+        <cols>[federated.td0storeorders00000000000000].[usr:ChristmasOrders:qk]</cols>
+      </table>
+      <simple-id uuid="{CA912AA8-2F09-56A1-9880-E19B3D9055D7}"/>
+    </worksheet>
+    <worksheet name="Inbound to chase">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run>Inbound to chase</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Chase list" name="federated.td0chaselist0000000000000000"/>
+          </datasources>
+          <datasource-dependencies datasource="federated.td0chaselist0000000000000000">
+            <column datatype="date" name="[NeededBy]" role="dimension" type="ordinal"/>
+            <column datatype="integer" default-format="n#,##0" name="[OrdersAtRisk]" role="measure" type="quantitative"/>
+            <column datatype="string" name="[Overdue]" role="dimension" type="nominal"/>
+            <column datatype="string" name="[Parts]" role="dimension" type="nominal"/>
+            <column datatype="string" name="[Supplier]" role="dimension" type="nominal"/>
+            <column datatype="real" default-format="c&quot;$&quot;#,##0;-&quot;$&quot;#,##0" name="[ValueAtRisk]" role="measure" type="quantitative"/>
+            <column datatype="integer" default-format="n#,##0" name="[WorstSlipDays]" role="measure" type="quantitative"/>
+            <column-instance column="[NeededBy]" derivation="None" name="[none:NeededBy:ok]" pivot="key" type="ordinal"/>
+            <column-instance column="[Overdue]" derivation="None" name="[none:Overdue:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Parts]" derivation="None" name="[none:Parts:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Supplier]" derivation="None" name="[none:Supplier:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[OrdersAtRisk]" derivation="Sum" name="[sum:OrdersAtRisk:qk]" pivot="key" type="quantitative"/>
+            <column-instance column="[ValueAtRisk]" derivation="Sum" name="[sum:ValueAtRisk:qk]" pivot="key" type="quantitative"/>
+            <column-instance column="[WorstSlipDays]" derivation="Sum" name="[sum:WorstSlipDays:qk]" pivot="key" type="quantitative"/>
+          </datasource-dependencies>
+          <filter class="categorical" column="[federated.td0chaselist0000000000000000].[:Measure Names]">
+            <groupfilter function="union" user:op="manual">
+              <groupfilter function="member" level="[:Measure Names]" member="&quot;[federated.td0chaselist0000000000000000].[sum:WorstSlipDays:qk]&quot;"/>
+              <groupfilter function="member" level="[:Measure Names]" member="&quot;[federated.td0chaselist0000000000000000].[sum:OrdersAtRisk:qk]&quot;"/>
+              <groupfilter function="member" level="[:Measure Names]" member="&quot;[federated.td0chaselist0000000000000000].[sum:ValueAtRisk:qk]&quot;"/>
+            </groupfilter>
+          </filter>
+          <slices>
+            <column>[federated.td0chaselist0000000000000000].[:Measure Names]</column>
+          </slices>
+          <aggregation value="true"/>
+        </view>
+        <style>
+          <style-rule element="header">
+            <format attr="width" field="[federated.td0chaselist0000000000000000].[none:Supplier:nk]" value="150"/>
+            <format attr="width" field="[federated.td0chaselist0000000000000000].[none:Parts:nk]" value="190"/>
+          </style-rule>
+        </style>
+        <panes>
+          <pane selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto"/>
+            </view>
+            <mark class="Text"/>
+            <encodings>
+              <text column="[federated.td0chaselist0000000000000000].[Multiple Values]"/>
+            </encodings>
+          </pane>
+        </panes>
+        <rows>([federated.td0chaselist0000000000000000].[none:Supplier:nk] / [federated.td0chaselist0000000000000000].[none:Parts:nk] / [federated.td0chaselist0000000000000000].[none:NeededBy:ok] / [federated.td0chaselist0000000000000000].[none:Overdue:nk])</rows>
+        <cols>[federated.td0chaselist0000000000000000].[:Measure Names]</cols>
+      </table>
+      <simple-id uuid="{A4B50228-427D-5155-8B74-9785ECACB4C7}"/>
+    </worksheet>
+    <worksheet name="Calls raised in SCO">
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run>Calls already raised in SCO</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="Decisions" name="federated.td0decisions0000000000000000"/>
+          </datasources>
+          <datasource-dependencies datasource="federated.td0decisions0000000000000000">
+            <column datatype="string" name="[Customer]" role="dimension" type="nominal"/>
+            <column datatype="string" name="[Decision]" role="dimension" type="nominal"/>
+            <column datatype="string" name="[Description]" role="dimension" type="nominal"/>
+            <column datatype="integer" default-format="n#,##0" name="[Severity]" role="measure" type="quantitative"/>
+            <column datatype="string" name="[Status]" role="dimension" type="nominal"/>
+            <column datatype="integer" default-format="n#,##0" name="[Urgency]" role="measure" type="quantitative"/>
+            <column-instance column="[Customer]" derivation="None" name="[none:Customer:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Decision]" derivation="None" name="[none:Decision:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Description]" derivation="None" name="[none:Description:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Status]" derivation="None" name="[none:Status:nk]" pivot="key" type="nominal"/>
+            <column-instance column="[Severity]" derivation="Sum" name="[sum:Severity:qk]" pivot="key" type="quantitative"/>
+            <column-instance column="[Urgency]" derivation="Sum" name="[sum:Urgency:qk]" pivot="key" type="quantitative"/>
+          </datasource-dependencies>
+          <filter class="categorical" column="[federated.td0decisions0000000000000000].[none:Status:nk]">
+            <groupfilter function="union" user:ui-domain="database" user:ui-enumeration="inclusive" user:ui-marker="enumerate">
+              <groupfilter function="member" level="[none:Status:nk]" member="&quot;open&quot;"/>
+            </groupfilter>
+          </filter>
+          <filter class="categorical" column="[federated.td0decisions0000000000000000].[:Measure Names]">
+            <groupfilter function="union" user:op="manual">
+              <groupfilter function="member" level="[:Measure Names]" member="&quot;[federated.td0decisions0000000000000000].[sum:Severity:qk]&quot;"/>
+              <groupfilter function="member" level="[:Measure Names]" member="&quot;[federated.td0decisions0000000000000000].[sum:Urgency:qk]&quot;"/>
+            </groupfilter>
+          </filter>
+          <slices>
+            <column>[federated.td0decisions0000000000000000].[none:Status:nk]</column>
+            <column>[federated.td0decisions0000000000000000].[:Measure Names]</column>
+          </slices>
+          <aggregation value="true"/>
+        </view>
+        <style>
+          <style-rule element="header">
+            <format attr="width" field="[federated.td0decisions0000000000000000].[none:Decision:nk]" value="80"/>
+            <format attr="width" field="[federated.td0decisions0000000000000000].[none:Customer:nk]" value="130"/>
+            <format attr="width" field="[federated.td0decisions0000000000000000].[none:Description:nk]" value="420"/>
+          </style-rule>
+        </style>
+        <panes>
+          <pane selection-relaxation-option="selection-relaxation-allow">
+            <view>
+              <breakdown value="auto"/>
+            </view>
+            <mark class="Text"/>
+            <encodings>
+              <text column="[federated.td0decisions0000000000000000].[Multiple Values]"/>
+            </encodings>
+          </pane>
+        </panes>
+        <rows>([federated.td0decisions0000000000000000].[none:Decision:nk] / [federated.td0decisions0000000000000000].[none:Customer:nk] / [federated.td0decisions0000000000000000].[none:Description:nk])</rows>
+        <cols>[federated.td0decisions0000000000000000].[:Measure Names]</cols>
+      </table>
+      <simple-id uuid="{CE103B97-C085-5386-AB46-784109B03305}"/>
+    </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name="Whom to call">
+      <style/>
+      <size maxheight="900" maxwidth="1400" minheight="900" minwidth="1400" sizing-mode="fixed"/>
+      <zones>
+        <zone h="100000" id="1" type-v2="layout-basic" w="100000" x="0" y="0">
+          <zone h="100000" id="2" param="vert" type-v2="layout-flow" w="100000" x="0" y="0">
+            <zone fixed-size="63" is-fixed="true" h="7000" id="3" type-v2="text" w="100000" x="0" y="0">
+              <formatted-text>
+                <run fontsize="16">Whom to call before Christmas</run>
+                <run>Æ
+</run>
+                <run fontcolor="#52525b" fontsize="10">Click a supplier to see how late it runs and the Christmas orders that wait on it; click a store to see the calls already raised in SCO</run>
+              </formatted-text>
+            </zone>
+            <zone fixed-size="387" is-fixed="true" h="43000" id="4" param="horz" type-v2="layout-flow" w="100000" x="0" y="7000">
+              <zone fixed-size="728" is-fixed="true" h="43000" id="5" name="On time by supplier" w="52000" x="0" y="7000"/>
+              <zone fixed-size="140" is-fixed="true" h="43000" id="6" name="On time by supplier" pane-specification-id="0" param="[federated.td0shipments0000000000000000].[none:Outcome:nk]" type-v2="color" w="10000" x="52000" y="7000"/>
+              <zone h="43000" id="7" name="How late" w="38000" x="62000" y="7000"/>
+            </zone>
+            <zone h="50000" id="8" param="horz" type-v2="layout-flow" w="100000" x="0" y="50000">
+              <zone fixed-size="532" is-fixed="true" h="50000" id="9" param="vert" type-v2="layout-flow" w="38000" x="0" y="50000">
+                <zone fixed-size="382" is-fixed="true" h="42500" id="10" name="Christmas orders waiting" w="38000" x="0" y="50000"/>
+                <zone h="7500" id="11" name="Christmas orders waiting" pane-specification-id="0" param="[federated.td0storeorders00000000000000].[none:Outcome:nk]" type-v2="color" w="38000" x="0" y="92500"/>
+              </zone>
+              <zone h="50000" id="12" param="vert" type-v2="layout-flow" w="62000" x="38000" y="50000">
+                <zone fixed-size="99" is-fixed="true" h="11000" id="13" name="Inbound to chase" w="62000" x="38000" y="50000"/>
+                <zone h="39000" id="14" name="Calls raised in SCO" w="62000" x="38000" y="61000"/>
+              </zone>
+            </zone>
+          </zone>
+        </zone>
+      </zones>
+      <simple-id uuid="{C2446846-F0F6-5605-AD13-40E089334E94}"/>
+    </dashboard>
+  </dashboards>
+  <windows>
+    <window class="dashboard" maximized="true" name="Whom to call">
+      <viewpoints>
+        <viewpoint name="On time by supplier"/>
+        <viewpoint name="How late"/>
+        <viewpoint name="Christmas orders waiting"/>
+        <viewpoint name="Inbound to chase"/>
+        <viewpoint name="Calls raised in SCO"/>
+      </viewpoints>
+      <active id="-1"/>
+      <device-preview/>
+      <simple-id uuid="{DDD03624-746B-543A-90FF-92119480C1C9}"/>
+    </window>
+    <window class="worksheet" name="On time by supplier">
+      <cards>
+        <edge name="left">
+          <strip size="160">
+            <card type="pages"/>
+            <card type="filters"/>
+            <card type="marks"/>
+          </strip>
+        </edge>
+        <edge name="top">
+          <strip size="2147483647">
+            <card type="columns"/>
+          </strip>
+          <strip size="2147483647">
+            <card type="rows"/>
+          </strip>
+          <strip size="31">
+            <card type="title"/>
+          </strip>
+        </edge>
+      </cards>
+      <simple-id uuid="{210F0F9E-A852-5F37-A5DB-971C9ABCF960}"/>
+    </window>
+    <window class="worksheet" name="How late">
+      <cards>
+        <edge name="left">
+          <strip size="160">
+            <card type="pages"/>
+            <card type="filters"/>
+            <card type="marks"/>
+          </strip>
+        </edge>
+        <edge name="top">
+          <strip size="2147483647">
+            <card type="columns"/>
+          </strip>
+          <strip size="2147483647">
+            <card type="rows"/>
+          </strip>
+          <strip size="31">
+            <card type="title"/>
+          </strip>
+        </edge>
+      </cards>
+      <simple-id uuid="{49DC9210-A586-5EFD-85B0-FFAB6FD6B26F}"/>
+    </window>
+    <window class="worksheet" name="Christmas orders waiting">
+      <cards>
+        <edge name="left">
+          <strip size="160">
+            <card type="pages"/>
+            <card type="filters"/>
+            <card type="marks"/>
+          </strip>
+        </edge>
+        <edge name="top">
+          <strip size="2147483647">
+            <card type="columns"/>
+          </strip>
+          <strip size="2147483647">
+            <card type="rows"/>
+          </strip>
+          <strip size="31">
+            <card type="title"/>
+          </strip>
+        </edge>
+      </cards>
+      <simple-id uuid="{53B6E704-ED26-5E4E-AB1F-F9FC5D57344D}"/>
+    </window>
+    <window class="worksheet" name="Inbound to chase">
+      <cards>
+        <edge name="left">
+          <strip size="160">
+            <card type="pages"/>
+            <card type="filters"/>
+            <card type="marks"/>
+          </strip>
+        </edge>
+        <edge name="top">
+          <strip size="2147483647">
+            <card type="columns"/>
+          </strip>
+          <strip size="2147483647">
+            <card type="rows"/>
+          </strip>
+          <strip size="31">
+            <card type="title"/>
+          </strip>
+        </edge>
+      </cards>
+      <simple-id uuid="{74D6CA6D-4FCE-54F8-8200-D294934FD393}"/>
+    </window>
+    <window class="worksheet" name="Calls raised in SCO">
+      <cards>
+        <edge name="left">
+          <strip size="160">
+            <card type="pages"/>
+            <card type="filters"/>
+            <card type="marks"/>
+          </strip>
+        </edge>
+        <edge name="top">
+          <strip size="2147483647">
+            <card type="columns"/>
+          </strip>
+          <strip size="2147483647">
+            <card type="rows"/>
+          </strip>
+          <strip size="31">
+            <card type="title"/>
+          </strip>
+        </edge>
+      </cards>
+      <simple-id uuid="{6B23CAC1-4788-55D2-89BF-D78B1DC52D74}"/>
+    </window>
+  </windows>
+</workbook>

@@ -96,7 +96,7 @@ The checks write to SCO, as a user would: they plan again, refresh the forecast,
 reopen one Issue. Run them on a test instance, not on data you care about.
 
 Each script prints one `PASS`/`FAIL` line per check and ends with `All checks passed`. The
-checks cover: lots 30, humidity 31, KPIs 78, plan 35, web page 9, BI views 23.
+checks cover: lots 30, humidity 31, KPIs 78, plan 38, web pages 65, BI views 26.
 
 ### Or install with IPM
 
@@ -219,7 +219,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 | IPM Package Deployment | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. | + |
 | Online Demo | | |
 | Embedded Python | The packing planner, humidity physics, Issue sync and PDF are all `[Language = python]` methods running inside IRIS. | + |
-| Business Intelligence Visualization | IRIS BI: six cubes, eight SCO Business KPIs and the dashboard *Holiday Rush*. Tableau: SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, plan, decisions, lots, zone humidity), read live over JDBC with the driver inside the SCO image, and the report "pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call": [bi/README.md](bi/README.md). | + |
+| Business Intelligence Visualization | IRIS BI: six cubes, eight SCO Business KPIs and the dashboard *Holiday Rush*. Tableau: SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, plan, decisions, lots, zone humidity), read live over JDBC with the driver inside the SCO image, and the Tableau workbook [bi/twelve-days.twb](bi/twelve-days.twb): pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call ([bi/README.md](bi/README.md)). | + |
 | Implement InterSystems Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), "organize widgets on a list, then print". The Print view lets the reader pick the plan's sections and their order, then builds a PDF for the warehouse floor (fpdf2, inside IRIS). | + |
 | Find a bug in Supply Chain Orchestrator (first) | | |
 | Find a bug in Supply Chain Orchestrator (second) | | |
@@ -242,7 +242,7 @@ data/                 our own dataset (see data/README.md)
 weather-replay/       recorded storm week and the small service that replays it
 web/                  the web pages, built and ready to serve (IRIS serves them; no Node needed)
 site/                 their Next.js source: cd site && npm install && npm run build writes web/
-bi/                   connecting Tableau and building the supplier report
+bi/                   the Tableau workbook and how to connect it
 docs/images/           the screenshots in this README
 tests/                checks against the raw CSV files
 ```
