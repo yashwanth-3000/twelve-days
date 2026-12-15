@@ -230,7 +230,9 @@ ClassMethod Apply(issueUid As %String, option As %String, decidedBy As %String, 
         if int(got["status"]) != 200:
             raise RuntimeError(f"SCO refused GET {obj_type} {uid}: {got}")
         before = got["body"].get(field)
-        after = to_day.isoformat() + "T00:00:00Z"
+        # A new day at the same time of day: a shipment due at 09:00 is still due at 09:00.
+        clock = str(before)[10:] if before and len(str(before)) > 10 and str(before)[10] == "T" else "T00:00:00Z"
+        after = to_day.isoformat() + clock
         put = json.loads(sco.CallJSON("PATCH", "scdata", path[obj_type] + uid, json.dumps({field: after})))
         if int(put["status"]) not in (200, 201):
             raise RuntimeError(f"SCO refused the change to {obj_type} {uid}: {put}")
