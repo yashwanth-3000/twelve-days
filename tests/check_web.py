@@ -4,12 +4,14 @@ address; the data behind them only with a login; and every API call the pages ma
 Usage: python3 tests/check_web.py [base url]
 """
 import base64
+import os
 import re
 import sys
 import urllib.request
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:52773"
-AUTH = "Basic " + base64.b64encode(b"SuperUser:SYS").decode()
+# The login the checks sign in with: IRIS_USER / IRIS_PASSWORD, or the image's SuperUser / SYS.
+AUTH = "Basic " + base64.b64encode((os.environ.get("IRIS_USER", "SuperUser") + ":" + os.environ.get("IRIS_PASSWORD", "SYS")).encode()).decode()
 PAGES = ["", "plan", "decisions", "suppliers", "lots", "humidity", "math", "print"]
 failures = []
 
@@ -88,6 +90,11 @@ if os.path.exists(figures):
     for key in ["suppliersAtWorst", "dampLotsLost", "both", "dampLots", "holdsUpTo", "lateBy", "lateByDamp"]:
         check(f"home page stress {key} matches the plan", baked(key), summary["stress"][key])
     check("home page worst slip matches the plan", baked("worstSlip"), max(summary["worstSlip"].values()))
+    humidity = json.loads(fetch("/api/twelvedays/v1/humidity")[2])
+    zones = [(n, int(p), int(h), int(l)) for n, p, h, l in
+             re.findall(r'\{ name: "([^"]+)", peak: (\d+), hours: (\d+), lots: (\d+) \}', src)]
+    check("home page zones match the humidity API", sorted(zones),
+          sorted((z["name"], z["peakHumidity"], z["hoursAtRisk"], len(z["lotsAtRisk"])) for z in humidity["zones"]))
 
 print("All checks passed" if not failures else f"{len(failures)} check(s) failed: {', '.join(failures)}")
 sys.exit(1 if failures else 0)

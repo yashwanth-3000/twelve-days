@@ -56,7 +56,11 @@ ClassMethod Replan(wait As %Integer = 60) As %String
     if '$test throw ##class(%Exception.General).%New("Busy", , , "another re-plan is running; try again in a minute")
     try {
         do ##class(TwelveDays.Util.Lookup).Clear()
+        // One transaction for the five plan tables and the summary: if the plan fails part way, they
+        // roll back to the last whole plan instead of staying half written.
+        tstart
         set summary = ..Run()
+        tcommit
         set cubes = ##class(TwelveDays.Setup.Analytics).#CUBES
         for i = 1:1:$length(cubes, ",") {
             $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube($piece(cubes, ",", i), 0, 0))
@@ -64,6 +68,7 @@ ClassMethod Replan(wait As %Integer = 60) As %String
         set issues = ##class(TwelveDays.Plan.Decisions).Raise()
         lock -@..#LOCK
     } catch ex {
+        trollback:$tlevel
         lock -@..#LOCK
         throw ex
     }

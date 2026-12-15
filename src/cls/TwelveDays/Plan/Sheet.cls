@@ -1,6 +1,7 @@
 /// The packing plan on paper, for the warehouse floor: a PDF put together from sections the reader
 /// picks and orders (Community Idea DPI-I-282, "organize widgets on a list, then print this view
-/// in a PDF file").
+/// in a PDF file"). The sections are the plan's own parts and the widgets of the IRIS BI dashboard,
+/// in any mix and order.
 ///
 /// <ul>
 /// <li><b>scoreboard</b>: Christmas orders on the shelf as promised, as the orders stand and with
@@ -9,12 +10,85 @@
 /// <li><b>humidity</b>: warehouse zones the forecast takes above a part's limit, and the lots there.</li>
 /// <li><b>days</b>: one sheet per pack day: deliveries to receive, lots to pick by zone, baskets to
 /// pack per order, each with a box to tick.</li>
+/// <li><b>widget:</b><i>name</i>: a widget of the IRIS BI dashboard (DASHBOARD), such as
+/// widget:supplierOnTime. IRIS BI runs the widget's pivot when the PDF is made, and the sheet prints
+/// its title, its numbers and, for a bar chart, the bars.</li>
 /// </ul>
-/// Everything comes from the same data as GET /plan and GET /plan/day/{day}.
+/// The plan's parts come from the same data as GET /plan and GET /plan/day/{day}.
 Class TwelveDays.Plan.Sheet
 {
 
 Parameter SECTIONS = "scoreboard,decisions,humidity,days";
+
+/// The dashboard whose widgets can be printed.
+Parameter DASHBOARD = "Twelve Days/Holiday Rush.dashboard";
+
+/// Most rows of a widget printed; a pivot with more is cut, and the sheet says so.
+Parameter WIDGETROWS = 40;
+
+/// The dashboard's widgets that show a pivot, in dashboard order, as JSON:
+/// [{"name", "title", "pivot", "chart"}]. chart is the widget's display: pivot (a table), barChart, ...
+ClassMethod Widgets() As %String
+{
+    set out = []
+    set dashboard = ##class(%DeepSee.UserLibrary.Utils).%OpenFolderItem(..#DASHBOARD, .sc)
+    return:'$isobject(dashboard) out.%ToJSON()
+    for i = 1:1:dashboard.widgets.Count() {
+        set w = dashboard.widgets.GetAt(i)
+        continue:(w.type '= "pivot")||(w.dataSource = "")
+        do out.%Push({"name": (w.name), "title": (w.title), "pivot": ($piece(w.dataSource, ".pivot")), "chart": (w.subtype)})
+    }
+    return out.%ToJSON()
+}
+
+/// Runs the pivot of dashboard widget <var>name</var> (any case) in IRIS BI and returns what it shows,
+/// as JSON: {"name", "title", "pivot", "chart", "mdx", "columns": [label], "rows": [{"label", "values"}],
+/// "colours": [hex], "more"}. An empty cell is null; a column's colour is the one the dashboard's colour lists
+/// give it ("" for none); more is the number of rows past WIDGETROWS left out.
+ClassMethod Widget(name As %String) As %String
+{
+    set found = ""
+    set widgets = [].%FromJSON(..Widgets())
+    set iter = widgets.%GetIterator()
+    while iter.%GetNext(, .w) {
+        if $zconvert(w.name, "L") = $zconvert(name, "L") set found = w quit
+    }
+    if found = "" throw ##class(%Exception.General).%New("NoWidget", , , "no widget "_name_" on "_..#DASHBOARD)
+    set mdx = ##class(%DeepSee.Utils).%GetMDXFromPivot(found.pivot_".pivot", .sc, 1, , .rs)
+    $$$ThrowOnError(sc)
+    set found.mdx = mdx, columns = [], rows = [], colours = []
+    set ncol = rs.%GetAxisSize(1), nrow = rs.%GetAxisSize(2)
+    set lists = $listbuild(##class(TwelveDays.Setup.Dashboards).#PLANCOLOURS, ##class(TwelveDays.Setup.Dashboards).#EXPIRYCOLOURS,
+                           ##class(TwelveDays.Setup.Dashboards).#ZONECOLOURS)
+    for k = 1:1:$listlength(lists) {
+        kill terms
+        do ##class(%DeepSee.TermList).%GetValueArray($list(lists, k), .terms)
+        merge known = terms
+    }
+    for c = 1:1:ncol {
+        set label = ..Label(rs, 1, c)
+        do columns.%Push(label)
+        do colours.%Push($select(label = "": "", 1: $get(known(label))))
+    }
+    for r = 1:1:$select(nrow > ..#WIDGETROWS: ..#WIDGETROWS, 1: nrow) {
+        set values = []
+        for c = 1:1:ncol {
+            set v = rs.%GetOrdinalValue(c, r)
+            if v = "" { do values.%Push("", "null") } else { do values.%Push(+v, "number") }
+        }
+        do rows.%Push({"label": (..Label(rs, 2, r)), "values": (values)})
+    }
+    set found.columns = columns, found.colours = colours, found.rows = rows, found.more = $select(nrow > ..#WIDGETROWS: nrow - ..#WIDGETROWS, 1: 0)
+    return found.%ToJSON()
+}
+
+/// The label of one member on an axis; a member nested under another reads "outer / inner".
+ClassMethod Label(rs As %DeepSee.ResultSet, axis As %Integer, position As %Integer) As %String [ Private ]
+{
+    set n = rs.%GetOrdinalLabel(.parts, axis, position), label = ""
+    for k = n:-1:1 { set label = label_$select(label = "": "", 1: " / ")_$get(parts(k)) }
+    return label
+}
 
 Parameter FONTDIR = "/usr/share/fonts/truetype/dejavu/";
 
@@ -244,9 +318,86 @@ ClassMethod Build(sections As %String, fromDay As %String, days As %Integer) As 
                    for r in day["pack"]],
                   align=("CENTER", "LEFT", "LEFT", "LEFT", "RIGHT", "LEFT"))
 
+    def num(v):
+        if v is None:
+            return "-"
+        return f"{v:,.0f}" if float(v).is_integer() or abs(v) >= 1000 else f"{v:,.1f}"
+
+    def widget(name):
+        w = json.loads(iris.cls("TwelveDays.Plan.Sheet").Widget(name))
+        cols, rows = w["columns"], w["rows"]
+        # A widget begins a page only when the one it would share has too little room left.
+        if pdf.page == 0 or pdf.get_y() > pdf.h - pdf.b_margin - 70:
+            pdf.add_page()
+        else:
+            pdf.ln(4)
+        pdf.set_font(BODY, "B", 12)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(0, 6, w["title"], align="L", new_x="LMARGIN", new_y="NEXT")
+        note(f"IRIS BI dashboard widget, pivot {w['pivot']}, run when this PDF was made.")
+        bars = w["chart"].startswith("barChart") and rows and len(cols) <= 4
+        if bars:
+            stacked = "Stacked" in w["chart"] or len(cols) == 1
+            totals = [sum(v or 0 for v in r["values"]) if stacked else max([v or 0 for v in r["values"]] + [0]) for r in rows]
+            top = max(totals + [1e-9])
+            lw, bh, gap = 52, 4.2, 1.6
+            bw = W - lw - 22
+            # The dashboard's own colour for a column when its colour lists name one, else the same colour-blind safe set.
+            spare = [(0, 114, 178), (230, 159, 0), (0, 158, 115), (204, 121, 167)]
+            palette = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) if h.startswith("#") else spare[i]
+                       for i, h in enumerate(w["colours"])]
+            if len(cols) > 1:
+                pdf.set_font(NARROW, size=7.5)
+                x = pdf.l_margin
+                for i, c in enumerate(cols):
+                    pdf.set_fill_color(*palette[i])
+                    pdf.rect(x, pdf.get_y() + 1, 3, 3, style="F")
+                    pdf.set_xy(x + 4, pdf.get_y())
+                    pdf.set_text_color(*MUTED)
+                    pdf.cell(pdf.get_string_width(c) + 6, 5, c)
+                    x = pdf.get_x()
+                pdf.ln(6)
+            for r, total in zip(rows, totals):
+                if pdf.get_y() + bh + gap > pdf.h - pdf.b_margin:
+                    pdf.add_page()
+                y = pdf.get_y()
+                pdf.set_font(NARROW, size=7.5)
+                pdf.set_text_color(*INK)
+                label = r["label"]
+                while pdf.get_string_width(label) > lw - 2 and len(label) > 4:
+                    label = label[:-2]
+                pdf.cell(lw, bh, label if label == r["label"] else label[:-1] + "…")
+                x = pdf.l_margin + lw
+                for i, v in enumerate(r["values"]):
+                    if not v:
+                        continue
+                    seg = bw * v / top
+                    pdf.set_fill_color(*palette[i % len(palette)])
+                    if stacked:
+                        pdf.rect(x, y + 0.5, seg, bh - 1, style="F")
+                        x += seg
+                    else:
+                        h = (bh - 1) / len(cols)
+                        pdf.rect(x, y + 0.5 + i * h, seg, h, style="F")
+                pdf.set_xy(pdf.l_margin + lw + bw * total / top + 1.5, y)
+                pdf.set_text_color(*MUTED)
+                pdf.cell(20, bh, num(total))
+                pdf.set_xy(pdf.l_margin, y + bh + gap)
+            pdf.ln(3)
+        if not bars or len(cols) > 1:
+            label_w = 60 if len(cols) <= 5 else 46
+            cw = (W - label_w) / max(len(cols), 1)
+            table((label_w,) + (cw,) * len(cols), [""] + cols,
+                  [[r["label"]] + [num(v) for v in r["values"]] for r in rows], align=("LEFT",) + ("RIGHT",) * len(cols))
+        if w["more"]:
+            note(f"{w['more']} more rows not printed; the dashboard shows them all.")
+
     run = {"scoreboard": scoreboard, "decisions": decisions, "humidity": humidity, "days": day_sheets}
     for name in sections.split(","):
-        run[name]()
+        if name.startswith("widget:"):
+            widget(name[len("widget:"):])
+        else:
+            run[name]()
     return bytes(pdf.output())
 }
 

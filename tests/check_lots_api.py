@@ -4,6 +4,7 @@ from the raw contest CSV files.
 Usage: python3 tests/check_lots_api.py <dataset dir> [base url]
 """
 import base64
+import os
 import csv
 import json
 import sys
@@ -13,7 +14,8 @@ from datetime import date, timedelta
 
 DATASET = sys.argv[1]
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:52773"
-AUTH = "Basic " + base64.b64encode(b"SuperUser:SYS").decode()
+# The login the checks sign in with: IRIS_USER / IRIS_PASSWORD, or the image's SuperUser / SYS.
+AUTH = "Basic " + base64.b64encode((os.environ.get("IRIS_USER", "SuperUser") + ":" + os.environ.get("IRIS_PASSWORD", "SYS")).encode()).decode()
 SHIP = date(2026, 12, 11)
 CUTOFF = SHIP + timedelta(days=21)
 

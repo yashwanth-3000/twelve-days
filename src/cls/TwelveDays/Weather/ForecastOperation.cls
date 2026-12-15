@@ -38,7 +38,8 @@ ClassMethod Download(baseURL As %String, latitude As %Numeric, longitude As %Num
     if url.startswith("file://"):
         # The replay service's own code, loaded from its folder, so both paths give the same data.
         import importlib.util
-        folder = urllib.parse.urlparse(url).path
+        # url2pathname turns /C:/InterSystems/... into C:\InterSystems\... on Windows; elsewhere it only unquotes.
+        folder = urllib.request.url2pathname(urllib.parse.urlparse(url).path)
         spec = importlib.util.spec_from_file_location("twelvedays_weather_replay", os.path.join(folder, "server.py"))
         replay = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(replay)

@@ -19,6 +19,7 @@
       <Invoke Class="TwelveDays.Setup.Package" Method="Install" Phase="Activate" When="After" CheckStatus="1">
         <Arg>${mgrdir}twelvedays/</Arg>
       </Invoke>
+      <Invoke Class="TwelveDays.Setup.Package" Method="Uninstall" Phase="Unconfigure" When="Before" CheckStatus="1"/>
       <AfterInstallMessage>Twelve Days is installed. Its setup (contest dataset, plan, cubes, dashboard, weather feed) finishes in the background in about 2 minutes: do ##class(TwelveDays.Setup.Package).Wait() shows when. Then open /twelvedays/ and sign in with your SCO login.</AfterInstallMessage>
     </Module>
   </Document>

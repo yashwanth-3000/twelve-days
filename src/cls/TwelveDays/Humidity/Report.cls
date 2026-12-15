@@ -55,7 +55,8 @@ ClassMethod Build(locationId As %String = "LOC-WARE-001") As %String [ Language 
                 "FROM TwelveDays_Data.LotZone z JOIN SC_Data.ProductInventory i ON i.uid = z.lotUid "
                 "JOIN SC_Data.Product p ON p.uid = i.productId "
                 "JOIN TwelveDays_Data.HumidityLimit h ON h.productId = i.productId "
-                "WHERE z.zone = ? AND i.quantity > 0 ORDER BY h.maxHumidity, i.expirationDate", zone):
+                "WHERE z.zone = ? AND i.quantity > 0 AND i.expirationDate >= ? ORDER BY h.maxHumidity, i.expirationDate",
+                zone, iris.cls("TwelveDays.Util.Dates")._GetParameter("ASOF")):
             first = damp_from(limit)
             if first:
                 lots.append({"lotNumber": lot, "productId": product, "name": pname,

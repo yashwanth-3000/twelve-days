@@ -40,13 +40,15 @@ ClassMethod Recompute(locationId As %String, fromHour As %String) As %Integer [ 
 
     zones = list(iris.sql.exec(
         "SELECT zone, winterTempC FROM TwelveDays_Data.Zone WHERE locationId = ?", locationId))
-    # Humidity limit of every non-empty lot, per zone.
+    # Humidity limit of every non-empty lot, per zone. A lot already expired on the snapshot day cannot be
+    # shipped whatever the weather, so it is not counted as at risk.
+    as_of = iris.cls("TwelveDays.Util.Dates")._GetParameter("ASOF")
     limits = {}
     for zone, limit in iris.sql.exec(
             "SELECT z.zone, h.maxHumidity FROM TwelveDays_Data.LotZone z "
             "JOIN SC_Data.ProductInventory i ON i.uid = z.lotUid "
             "JOIN TwelveDays_Data.HumidityLimit h ON h.productId = z.productId "
-            "WHERE i.quantity > 0"):
+            "WHERE i.quantity > 0 AND i.expirationDate >= ?", as_of):
         limits.setdefault(zone, []).append(int(limit))
 
     hours = list(iris.sql.exec(
@@ -110,6 +112,8 @@ ClassMethod Evaluate(locationId As %String, fromHour As %String) As %String [ La
                          "description": desc, "severity": int(sev or 0), "urgency": int(urg or 0)}
 
     names = dict(iris.sql.exec("SELECT zone, name FROM TwelveDays_Data.Zone WHERE locationId = ?", locationId))
+    damp_lots = {z["zone"]: len(z["lotsAtRisk"])
+                 for z in json.loads(iris.cls("TwelveDays.Humidity.Report").Build(locationId))["zones"]}
     kept = set()
     for zone in names:
         rows = list(iris.sql.exec(
@@ -134,7 +138,8 @@ ClassMethod Evaluate(locationId As %String, fromHour As %String) As %String [ La
 
         first, last = best[0][0], best[-1][0]
         top = max(r[1] for r in best)
-        lots = max(r[2] for r in best)
+        # The lots the Humidity view lists: above their own limit for MINHOURS hours in a row.
+        lots = damp_lots.get(zone, 0)
         when = (datetime.fromisoformat(first).strftime("%a %d %b %H:%M") + "-"
                 + datetime.fromisoformat(last).strftime("%a %H:%M"))
         hours_away = max(0.0, (datetime.fromisoformat(first) - start).total_seconds() / 3600)

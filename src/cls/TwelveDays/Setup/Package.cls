@@ -15,7 +15,8 @@ Parameter KITSHA = "90f15b90705043aab2cd79092db925acc3604a62";
 Parameter TIMEOUT = 1800;
 
 /// Called by IPM after it has copied the package files to <var>root</var>.
-/// <var>loadData</var> 0 keeps SC data that is already loaded (for example a second install).
+/// <var>loadData</var> 0 keeps SC data that is already loaded (for example a second install); it must be
+/// the contest dataset, which the installer checks before changing anything.
 ///
 /// IPM runs an install inside one transaction and keeps the locks it takes (for example on the
 /// cubes it compiles) until that transaction ends. The setup loads about 100,000 rows into SCO's
@@ -32,6 +33,86 @@ ClassMethod Install(root As %String, loadData As %Boolean = 1) As %Status
     if '$test return $$$ERROR($$$GeneralError, "could not start the Twelve Days setup process")
     write !, "Twelve Days: setup continues in process ", $zchild, " once the package is in place (about 2 minutes).",
           !, "Follow it with:  do ##class(TwelveDays.Setup.Package).Wait()", !
+    return $$$OK
+}
+
+/// Called by IPM before it removes the package (zpm "uninstall twelve-days"); can also be run by hand.
+/// Takes out everything the setup added to SCO outside the package's own classes: the weather items
+/// in SCO's production, the web applications and roles, the demo login and its reset task, the KPI
+/// definitions, the dashboard and pivots, the colour lists, the cube data and the plan's own tables.
+/// Kept: the SCO Issues the plan raised (people may have left notes on them) and SCO's own tables,
+/// which hold the contest dataset.
+ClassMethod Uninstall() As %Status
+{
+    set sc = $$$OK
+    try {
+        // The production first, so no weather refresh starts while the rest goes.
+        set prod = ##class(Ens.Config.Production).%OpenId(##class(TwelveDays.Setup.Production).#PRODUCTION)
+        if $isobject(prod) {
+            for i = prod.Items.Count():-1:1 {
+                set item = prod.Items.GetAt(i)
+                if item.ClassName ? 1"TwelveDays.".E {
+                    do prod.Items.RemoveAt(i)
+                    do ##class(Ens.Config.Item).%DeleteId(item.%Id())
+                }
+            }
+            $$$ThrowOnError(prod.%Save())
+            if ##class(Ens.Director).IsProductionRunning() $$$ThrowOnError(##class(Ens.Director).UpdateProduction())
+        }
+        set kpis = ##class(TwelveDays.API.REST).#KPIS
+        for i = 1:1:$length(kpis, ",") {
+            do ##class(TwelveDays.Util.SCO).Call("DELETE", "scbi", "/kpi/definitions/"_$piece(kpis, ",", i))
+        }
+        do ##class(%DeepSee.UserLibrary.Utils).%DeleteFolderContents("Twelve Days")
+        for list = ##class(TwelveDays.Setup.Dashboards).#PLANCOLOURS, ##class(TwelveDays.Setup.Dashboards).#EXPIRYCOLOURS,
+                   ##class(TwelveDays.Setup.Dashboards).#ZONECOLOURS {
+            do ##class(%DeepSee.TermList).%DeleteTermList(list)
+        }
+        set cubes = ##class(TwelveDays.Setup.Analytics).#CUBES
+        for i = 1:1:$length(cubes, ",") { do ##class(%DeepSee.Utils).%KillCube($piece(cubes, ",", i)) }
+        $$$ThrowOnError(..KillTables("TwelveDays."))
+        kill ^TwelveDays.Setup, ^TwelveDays.Plan
+        $$$ThrowOnError(..UninstallSecurity())
+        write !, "Twelve Days: removed from SCO. Its SCO Issues (PLAN-, HUMIDITY-) are kept.", !
+    } catch ex {
+        set sc = ex.AsStatus()
+    }
+    return sc
+}
+
+/// Deletes the rows of every table the package's classes store (the plan, the weather hours, the
+/// cube facts), so removing the classes leaves no data behind.
+ClassMethod KillTables(package As %String) As %Status
+{
+    set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT Name FROM %Dictionary.CompiledClass WHERE Name %STARTSWITH ? AND ClassType = 'persistent'", package)
+    if rs.%SQLCODE < 0 return $$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message)
+    while rs.%Next() {
+        set sc = $classmethod(rs.Name, "%KillExtent")
+        return:$$$ISERR(sc) sc
+    }
+    return $$$OK
+}
+
+ClassMethod UninstallSecurity() As %Status
+{
+    set name = ##class(TwelveDays.Setup.Demo).DemoName(), task = ##class(TwelveDays.Setup.Demo).#TASK
+    new $namespace
+    set $namespace = "%SYS"
+    &sql(SELECT ID INTO :id FROM %SYS.Task WHERE Name = :task)
+    if SQLCODE = 0 $$$QuitOnError(##class(%SYS.Task).%DeleteId(id))
+    if ##class(Security.Users).Exists(name) $$$QuitOnError(##class(Security.Users).Delete(name))
+    for app = "/twelvedays", "/api/twelvedays/v1" {
+        if ##class(Security.Applications).Exists(app) $$$QuitOnError(##class(Security.Applications).Delete(app))
+    }
+    // The root application only when it is the one the demo container added.
+    set root = ##class(Security.Applications).%OpenId("/")
+    if $isobject(root) && (root.DispatchClass = "TwelveDays.Web.Home") {
+        kill root
+        $$$QuitOnError(##class(Security.Applications).Delete("/"))
+    }
+    for role = "TwelveDaysAPI", "TwelveDaysDesk", "TwelveDaysWeb" {
+        if ##class(Security.Roles).Exists(role) $$$QuitOnError(##class(Security.Roles).Delete(role))
+    }
     return $$$OK
 }
 
@@ -76,7 +157,7 @@ ClassMethod Setup(root As %String, loadData As %Boolean, parent As %Integer)
         $$$ThrowOnError(..PythonPackages(root_"docker/requirements.txt"))
         $$$ThrowOnError(..FetchDataset(root_"docker/dataset.sha256", root_"dataset/"))
         $$$ThrowOnError(..EnableAnalytics())
-        $$$ThrowOnError(##class(TwelveDays.Setup.Installer).Run(root, loadData, "file://"_root_"weather-replay/"))
+        $$$ThrowOnError(##class(TwelveDays.Setup.Installer).Run(root, loadData, ..FileURL(root_"weather-replay/")))
         write !, "Twelve Days: ready at /twelvedays/", !
     } catch ex {
         set sc = ex.AsStatus()
@@ -84,6 +165,13 @@ ClassMethod Setup(root As %String, loadData As %Boolean, parent As %Integer)
     }
     close log
     set ^TwelveDays.Setup("install", "status") = sc
+}
+
+/// A file:// URL for a folder: file:///opt/x/ on Linux and macOS, file:///C:/InterSystems/x/ on Windows.
+ClassMethod FileURL(folder As %String) As %String
+{
+    set path = $translate(folder, "\", "/")
+    return "file://"_$select($extract(path) = "/": "", 1: "/")_path
 }
 
 /// Adds the pinned, hash-checked wheels in <var>requirements</var> to IRIS's embedded Python,

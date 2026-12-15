@@ -26,18 +26,34 @@ ClassMethod Call(method As %String, api As %String, path As %String, body As %Dy
     set id = $select(seg1 = "kpi": seg3, 1: seg2)
     new %response
     set %response = ##class(%CSP.Response).%New()
+    // Anything SCO's methods write goes to the null device, not into this request's response: SCO
+    // 1.7.3's GetKpiValue writes a dump of %request, the caller's Authorization header included.
+    // In a web request IRIS redirects the principal device into the response, so that redirection is
+    // paused too; a background job (the production's weather process) has none, and ReDirectIO fails there.
+    set io = $io, redirected = ""
+    try { set redirected = ##class(%Library.Device).ReDirectIO(0) } catch { }
+    set null = $select($zversion(1) = 2: "NUL", 1: "/dev/null")
+    open null:("W"):2
+    use null
     try {
         if route = "POST scdata issues" { set out = ##class(datamodelAPI.impl).CreateIssue(body) }
         elseif route = "PUT scdata issues/{id}" { set out = ##class(datamodelAPI.impl).SyncIssue(id, body) }
         elseif route = "GET scdata issues/{id}" { set out = ##class(datamodelAPI.impl).GetIssueById(id) }
         elseif route = "POST scbi closeissue/{id}" { set out = ##class(scbiAPI.impl).CloseIssue(id, body) }
         elseif route = "GET scbi kpi/definitions/{id}" { set out = ##class(scbiAPI.impl).GetKpiDefinition(id) }
+        elseif route = "GET scbi kpi/values/{id}" { set out = ##class(scbiAPI.impl).GetKpiValue(id) }
         elseif route = "PUT scbi kpi/definitions/{id}" { set out = ##class(scbiAPI.impl).UpdateKpiDefinition(id, body) }
         elseif route = "POST scbi kpi/definitions" { set out = ##class(scbiAPI.impl).CreateKpiDefinition(body) }
-        else { return ..Answer(400, "Not an SCO call this application makes: "_method_" "_api_" "_path, .result) }
+        elseif route = "DELETE scbi kpi/definitions/{id}" { set out = ##class(scbiAPI.impl).DeleteKpiDefinition(id) }
+        else {
+            do ..Restore(io, redirected, null)
+            return ..Answer(400, "Not an SCO call this application makes: "_method_" "_api_" "_path, .result)
+        }
     } catch ex {
+        do ..Restore(io, redirected, null)
         return ..Answer(500, ex.DisplayString(), .result)
     }
+    do ..Restore(io, redirected, null)
     // SCO's methods answer with a dynamic object, a stream or a JSON string.
     set text = ""
     if $isobject($get(out)) && out.%IsA("%DynamicAbstractObject") {
@@ -49,6 +65,13 @@ ClassMethod Call(method As %String, api As %String, path As %String, body As %Dy
     }
     if text '= "" try { set result = {}.%FromJSON(text) } catch { set result = {"raw": (text)} }
     return +%response.Status
+}
+
+ClassMethod Restore(io As %String, redirected As %Boolean, null As %String) [ Private ]
+{
+    use io
+    do:redirected'="" ##class(%Library.Device).ReDirectIO(redirected)
+    close null
 }
 
 ClassMethod Answer(status As %Integer, message As %String, Output result As %DynamicAbstractObject) As %Integer [ Private ]

@@ -6,13 +6,21 @@ Class TwelveDays.Setup.Installer
 
 /// Entry point. <var>root</var> is the folder the repository was copied to, with the dataset in
 /// root/dataset. <var>loadData</var> 0 keeps the SC data already loaded instead of replacing it
-/// with the contest dataset. <var>weatherURL</var> sets where the forecast comes from.
+/// with the contest dataset; that data must then be the contest dataset (for example a second
+/// install), which is checked before anything is changed. <var>weatherURL</var> sets where the
+/// forecast comes from.
 ClassMethod Run(root As %String = "/opt/twelvedays", loadData As %Boolean = 1, weatherURL As %String = "") As %Status
 {
     set sc = $$$OK
     try {
         set dataset = ##class(%File).NormalizeDirectory(root_"/dataset")
-        if loadData $$$ThrowOnError(..LoadContestData(dataset))
+        if loadData {
+            $$$ThrowOnError(..LoadContestData(dataset))
+        } else {
+            // DataFixes below completes the contest data; on any other data it would overwrite rows.
+            // So stop first, with nothing changed, unless the data loaded is the contest dataset.
+            $$$ThrowOnError(##class(TwelveDays.Setup.DataCheck).Run(dataset))
+        }
         $$$ThrowOnError(##class(TwelveDays.Setup.DataFixes).Apply(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.DataCheck).Run(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.OwnData).Load(##class(%File).NormalizeDirectory(root_"/data")))

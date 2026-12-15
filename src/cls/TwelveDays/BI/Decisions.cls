@@ -15,7 +15,7 @@ Class TwelveDays.BI.Decisions [ ClassType = view, DdlAllowed, Owner = {_SYSTEM},
         CASE i.impactedObjectType WHEN 'SupplyShipment' THEN (SELECT ss.supplierId FROM SC_Data.SupplyShipment ss WHERE ss.uid = i.impactedObjectId)
         WHEN 'PurchaseOrder' THEN (SELECT po.supplierId FROM SC_Data.PurchaseOrder po WHERE po.uid = i.impactedObjectId) END AS SupplierId,
         i.description AS Description, i.severity AS Severity, i.urgency AS Urgency, i.status AS Status,
-        i.recordCreatedTime AS Raised, i.closeTime AS Closed, i.resolutionNote AS Note
+        i.recordCreatedTime AS Raised, CASE WHEN i.status = 'closed' THEN COALESCE(i.closeTime, i.lastUpdatedTime) END AS Closed, i.resolutionNote AS Note
         FROM SC_Data.Issue i WHERE i.uid %STARTSWITH 'PLAN-') d
     LEFT JOIN SC_Data.Customer c ON c.uid = d.CustomerId
     LEFT JOIN SC_Data.Supplier sup ON sup.uid = d.SupplierId

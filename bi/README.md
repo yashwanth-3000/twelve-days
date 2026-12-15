@@ -11,8 +11,8 @@ date).
 
 ## Connect Tableau Desktop
 
-1. Start Twelve Days (`docker compose up -d`, see the main README). The superserver port 1972 is
-   published by `docker-compose.yml`.
+1. Start Twelve Days (`docker compose up -d --build`, see the main README). The superserver port 1972
+   is published by `docker-compose.yml`.
 2. Copy the InterSystems JDBC driver out of the running container into Tableau's driver folder.
 
    macOS:
@@ -20,7 +20,10 @@ date).
    mkdir -p ~/Library/Tableau/Drivers
    docker cp twelve-days-sco:/usr/irissys/dev/java/lib/1.8/intersystems-jdbc-3.10.5.jar ~/Library/Tableau/Drivers/
    ```
-   Windows: copy the same file to `C:\Program Files\Tableau\Drivers`.
+   Windows (PowerShell):
+   ```powershell
+   docker cp twelve-days-sco:/usr/irissys/dev/java/lib/1.8/intersystems-jdbc-3.10.5.jar "C:\Program Files\Tableau\Drivers\"
+   ```
 
    Then start (or restart) Tableau Desktop.
 3. **Connect > To a Server > Other Databases (JDBC)**, and fill in:
@@ -40,6 +43,18 @@ the password when Tableau asks for it.
 The driver registers `com.intersystems.jdbc.IRISDriver`, and Tableau finds it from the `jdbc:IRIS`
 prefix of the URL. Tableau calls this connector "limited support": it is generic JDBC, not a named
 InterSystems connector.
+
+**Dates on a computer east of UTC (Europe, Asia, Australia).** The views return real SQL dates, and the
+driver hands each one to Java as midnight of that day in the computer's time zone, as JDBC asks.
+Tableau's generic JDBC connector then reads that moment in UTC, so east of UTC every date shows one
+day early (11 Dec 2026 becomes 10 Dec 2026 in India, UTC+5:30); in the Americas and in UTC the dates
+are right. Start Tableau in UTC to see the dates as SCO holds them:
+
+```bash
+TZ=UTC "/Applications/Tableau Desktop 2026.3.app/Contents/MacOS/Tableau" &
+```
+
+On Windows, set the computer's time zone to UTC while you use the report.
 
 ## The views
 

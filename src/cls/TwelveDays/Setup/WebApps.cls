@@ -12,15 +12,38 @@ ClassMethod Run(root As %String = "/opt/twelvedays") As %Status
     // %All skips the check. SCO's own APIs solve this the same way: they give their users SQL-only roles. So the
     // API gives everyone who signs in to it one role holding exactly these SQL privileges, and what each user
     // may ask for is still decided by the SC_Data_API READ/WRITE checks in TwelveDays.API.REST.
+    // The role also reads SCO's KPIs (SC_BI_API:READ), so the desk can show Twelve Days' KPIs to a user
+    // with SCO's read-only role; GET /kpi only serves the KPIs Twelve Days defines.
     if '##class(Security.Roles).Exists("TwelveDaysAPI") {
-        $$$ThrowOnError(##class(Security.Roles).Create("TwelveDaysAPI", "SQL privileges the Twelve Days API runs with"))
+        $$$ThrowOnError(##class(Security.Roles).Create("TwelveDaysAPI", "SQL privileges the Twelve Days API runs with", "SC_BI_API:R"))
+    } else {
+        kill r
+        set r("Resources") = "SC_BI_API:R"
+        $$$ThrowOnError(##class(Security.Roles).Modify("TwelveDaysAPI", .r))
     }
     $$$ThrowOnError(..GrantSQL("TwelveDaysAPI"))
+    // TwelveDaysDesk is for a user who may work the desk (close its decisions, re-plan) but must not change
+    // SCO's data anywhere else, such as the online demo's public login. It holds no rights of its own outside
+    // this API (it only lets the user open IRIS BI dashboards: SCO's /csp/sc application asks for %Ens_Portal,
+    // the dashboard viewer for %DeepSee_Portal); inside it, the application roles below add SCO's write
+    // rights, so its only ways to change anything are this API's own endpoints.
+    kill r
+    set r("Description") = "Works the Twelve Days desk without other SCO write rights"
+    set r("Resources") = "%Ens_Portal:U,%DeepSee_Portal:U"
+    if ##class(Security.Roles).Exists("TwelveDaysDesk") {
+        $$$ThrowOnError(##class(Security.Roles).Modify("TwelveDaysDesk", .r))
+    } else {
+        $$$ThrowOnError(##class(Security.Roles).Create("TwelveDaysDesk", r("Description"), r("Resources")))
+    }
     kill p
     set p("DispatchClass") = "TwelveDays.API.REST"
     set p("NameSpace") = "SC"
     set p("AutheEnabled") = 32          // password, same login as SCO's own APIs
-    set p("MatchRoles") = ":%DB_SC:TwelveDaysAPI"
+    // Application roles, each "role a user holds:roles added in this application", as SCO's own APIs do:
+    // everyone gets the API's SQL role and SCO's KPI SQL role; SCO's CRUD role gets its SQL role, as in
+    // SCO's data API; TwelveDaysDesk gets SCO's write roles here, and only here.
+    set p("MatchRoles") = ":%DB_SC:TwelveDaysAPI:SC_SC_KPI_Select,SC_SC_API_CRUD:SC_SC_Dictionary_All,"_
+        "TwelveDaysDesk:SC_SC_API_CRUD:SC_SC_API_Analytics:SC_SC_Dictionary_All"
     set p("Enabled") = 1
     set p("Description") = "Twelve Days REST API"
     $$$ThrowOnError(..Save("/api/twelvedays/v1", .p))

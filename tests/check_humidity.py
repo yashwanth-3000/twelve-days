@@ -11,6 +11,7 @@ import base64
 import csv
 import json
 import math
+import os
 import sys
 import time
 import urllib.error
@@ -18,8 +19,10 @@ import urllib.request
 from datetime import datetime, timedelta
 
 DATASET = sys.argv[1]
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:52773"
-AUTH = "Basic " + base64.b64encode(b"SuperUser:SYS").decode()
+# The login the checks sign in with: IRIS_USER / IRIS_PASSWORD, or the image's SuperUser / SYS.
+AUTH = "Basic " + base64.b64encode((os.environ.get("IRIS_USER", "SuperUser") + ":" + os.environ.get("IRIS_PASSWORD", "SYS")).encode()).decode()
 START = datetime(2026, 12, 11, 6)
 END = START + timedelta(hours=96)
 SHIFT = timedelta(days=360)
@@ -69,16 +72,17 @@ def expected(first=START):
     weather = json.load(open("weather-replay/harrisburg-2025-12-16.json"))["hourly"]
     hours = [(datetime.fromisoformat(t) + SHIFT, dp) for t, dp in zip(weather["time"], weather["dew_point_2m"])]
     hours = [(h, dp) for h, dp in hours if first <= h < END and dp is not None]
-    limits = {r["productId"]: int(r["maxHumidity"]) for r in read_csv("data/humidity-limits.csv")}
-    stock = {r["id"]: (r["ProductId"], float(r["Quantity"]))
+    limits = {r["productId"]: int(r["maxHumidity"]) for r in read_csv(os.path.join(DATA, "humidity-limits.csv"))}
+    stock = {r["id"]: (r["ProductId"], float(r["Quantity"]), r["ExpirationDate"][:10])
              for r in read_csv(f"{DATASET}/productInventory.csv", "utf-8-sig")}
     in_zone = {}
-    for r in read_csv("data/lot-zones.csv"):
-        part, qty = stock[r["lotUid"]]
-        if qty > 0:
+    for r in read_csv(os.path.join(DATA, "lot-zones.csv")):
+        part, qty, expires = stock[r["lotUid"]]
+        # A lot already expired on the snapshot day is not at risk: it cannot ship anyway.
+        if qty > 0 and expires >= f"{START:%Y-%m-%d}":
             in_zone.setdefault(r["zone"], []).append(limits[part])
     out = {}
-    for z in read_csv("data/warehouse-zones.csv"):
+    for z in read_csv(os.path.join(DATA, "warehouse-zones.csv")):
         zone, temp = z["zone"], float(z["winterTempC"])
         series = []
         for h, dp in hours:

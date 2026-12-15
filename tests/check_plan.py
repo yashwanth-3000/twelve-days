@@ -25,6 +25,7 @@ import base64
 import csv
 import json
 import math
+import os
 import statistics
 import sys
 import urllib.request
@@ -32,8 +33,10 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 DATASET = sys.argv[1]
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:52773"
-AUTH = "Basic " + base64.b64encode(b"SuperUser:SYS").decode()
+# The login the checks sign in with: IRIS_USER / IRIS_PASSWORD, or the image's SuperUser / SYS.
+AUTH = "Basic " + base64.b64encode((os.environ.get("IRIS_USER", "SuperUser") + ":" + os.environ.get("IRIS_PASSWORD", "SYS")).encode()).decode()
 TODAY, EVE, END, MARGIN = date(2026, 12, 11), date(2026, 12, 24), date(2027, 1, 31), 21
 CLOSED = {date(2026, 12, 25), date(2027, 1, 1)}
 failures = []
@@ -194,10 +197,13 @@ def damp_stretch(values, lim, hours=3):
         if run >= hours:
             return True
     return False
-with open("data/humidity-limits.csv", newline="") as f:
+with open(DATA + "/humidity-limits.csv", newline="") as f:
     limit = {r["productId"]: int(r["maxHumidity"]) for r in csv.DictReader(f)}
-with open("data/lot-zones.csv", newline="") as f:
-    damp = {r["lotUid"] for r in csv.DictReader(f) if damp_stretch(hourly[r["zone"]], limit[r["productId"]])}
+with open(f"{DATASET}/productInventory.csv", newline="", encoding="utf-8-sig") as f:
+    usable = {r["id"] for r in csv.DictReader(f) if float(r["Quantity"]) > 0 and r["ExpirationDate"][:10] >= f"{TODAY}"}
+with open(DATA + "/lot-zones.csv", newline="") as f:
+    damp = {r["lotUid"] for r in csv.DictReader(f)
+            if r["lotUid"] in usable and damp_stretch(hourly[r["zone"]], limit[r["productId"]])}
 damp_plan = plan(True, until=EVE - timedelta(days=transit), lose=damp)
 both_plan = plan(True, slip_all=True, until=EVE - timedelta(days=transit), lose=damp)
 in_time = lambda run: sum(1 for o in christmas if (lambda on: on is not None and on <= EVE)(on_shelf(run, o)))
@@ -238,7 +244,7 @@ check("baskets to pack today", next(x["baskets"] for x in report["days"] if x["d
 
 # ---- the floor's lists, every pack day
 lot_info = {r["id"]: (d(r["ExpirationDate"]), float(r["Quantity"])) for r in rows("productInventory")}
-with open("data/lot-zones.csv", newline="") as f:
+with open(DATA + "/lot-zones.csv", newline="") as f:
     zone_of = {r["lotUid"]: r["zone"] for r in csv.DictReader(f)}
 want_pick, want_pack = defaultdict(dict), defaultdict(dict)
 for (x, p, source), n in decided_picks.items():
@@ -275,7 +281,14 @@ req = urllib.request.Request(BASE + "/api/twelvedays/v1/plan/sheet?sections=days
 with urllib.request.urlopen(req) as resp:
     pdf, kind = resp.read(), resp.headers.get("Content-Type", "")
 check("plan sheet is a whole PDF", (kind.startswith("application/pdf"), pdf[:5], pdf.rstrip()[-5:]), (True, b"%PDF-", b"%%EOF"))
-for query in ("sections=scoreboard,everything", "days=0", "days=15", "from=2026-02-30"):
+status, widgets = call("GET", "/api/twelvedays/v1/plan/sheet/widgets")
+check("the dashboard's widgets can be printed", (status, len(widgets), all(w["pivot"].startswith("Twelve Days/") for w in widgets)), (200, 8, True))
+names = ",".join("widget:" + w["name"] for w in widgets)
+req = urllib.request.Request(BASE + f"/api/twelvedays/v1/plan/sheet?sections=scoreboard,{names}&days=1", headers={"Authorization": AUTH})
+with urllib.request.urlopen(req) as resp:
+    pdf, kind = resp.read(), resp.headers.get("Content-Type", "")
+check("plan sheet with every dashboard widget is a whole PDF", (kind.startswith("application/pdf"), pdf[:5], pdf.rstrip()[-5:]), (True, b"%PDF-", b"%%EOF"))
+for query in ("sections=scoreboard,everything", "sections=widget:nothing", "sections=days,days", "days=0", "days=15", "from=2026-02-30"):
     check(f"plan sheet refuses {query}", call("GET", f"/api/twelvedays/v1/plan/sheet?{query}")[0], 400)
 
 # ---- decisions in SCO
@@ -290,11 +303,19 @@ check("decision descriptions fit SCO's 128 characters", [u for u, i in plan_issu
 status, again = call("POST", "/api/twelvedays/v1/plan/refresh")
 check("planning again changes no Issue", {k: v for k, v in again["issues"].items() if v}, {})
 early = sorted(u for u in plan_issues if u.startswith("PLAN-SHIPEARLY-"))[0]
-call("POST", f"/api/SC/scbi/v1/closeissue/{early}", {"comment": "Packed this one by hand"})
-status, again = call("POST", "/api/twelvedays/v1/plan/refresh")
-check("an Issue a person closed stays closed", early in again["issues"]["kept closed"], True)
-status, _ = call("PUT", f"/api/SC/scdata/v1/issues/{early}", {**plan_issues[early], "status": "open"})
-check("reopened for the next run", status in (200, 201), True)
+try:
+    status, _ = call("POST", f"/api/twelvedays/v1/decisions/{early}/close", {"comment": "Packed this one by hand"})
+    check("the desk closes a decision through SCO's close action", status, 200)
+    status, closed = call("GET", f"/api/SC/scdata/v1/issues/{early}")
+    check("SCO records it closed, with the note", (closed["status"], closed["resolutionNote"]), ("closed", "Packed this one by hand"))
+    status, again = call("POST", "/api/twelvedays/v1/plan/refresh")
+    check("an Issue a person closed stays closed", early in again["issues"]["kept closed"], True)
+finally:
+    # Reopen it even if a check above failed, so the next run starts from the same plan.
+    status, _ = call("PUT", f"/api/SC/scdata/v1/issues/{early}", {**plan_issues[early], "status": "open"})
+    check("reopened for the next run", status in (200, 201), True)
+status, _ = call("POST", "/api/twelvedays/v1/decisions/CUST-1/close", {"comment": "x"})
+check("only Twelve Days' own Issues can be closed there", status, 404)
 
 # ---- KPI
 status, kpi = call("GET", "/api/SC/scbi/v1/kpi/values/ChristmasOrdersOnShelf?expandDimension=customer")

@@ -8,6 +8,17 @@ Parameter CHARSET = "utf-8";
 
 Parameter HandleCorsRequest = 1;
 
+/// The KPIs Twelve Days defines in SCO (kpi/*.json). GET /kpi reads only these.
+Parameter KPIS = "ChristmasOrdersOnShelf,ExpiringInventoryShare,OrdersLateForChristmas,OrdersPastDue,RevenueByBasket,SupplierOnTimeDelivery,ZoneHoursAtRisk,ZoneHumidityPeak";
+
+/// Seconds between two re-plans, or two forecast refreshes, asked for by desk-only users (the TwelveDaysDesk
+/// role, such as the online demo's public login). Each rebuilds the cubes and holds the plan lock, so a
+/// visitor pressing the button again and again would otherwise keep everyone else waiting.
+Parameter COOLDOWN = 20;
+
+/// Longest note kept with a closed decision.
+Parameter NOTELENGTH = 500;
+
 XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 {
 <Routes>
@@ -18,6 +29,9 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
   <Route Url="/plan/refresh" Method="POST" Call="RefreshPlan"/>
   <Route Url="/plan/day/:day" Method="GET" Call="PlanDay"/>
   <Route Url="/plan/sheet" Method="GET" Call="PlanSheet"/>
+  <Route Url="/plan/sheet/widgets" Method="GET" Call="SheetWidgets"/>
+  <Route Url="/kpi/:name" Method="GET" Call="Kpi"/>
+  <Route Url="/decisions/:uid/close" Method="POST" Call="CloseDecision"/>
 </Routes>
 }
 
@@ -59,6 +73,7 @@ ClassMethod Humidity() As %Status
 ClassMethod RefreshHumidity() As %Status
 {
     if '$system.Security.Check("SC_Data_API", "WRITE") return ..Reply(403, {"error": "a forecast refresh needs SC_Data_API:WRITE, the right to change SCO data"})
+    if ..TooSoon("humidity", .wait) return ..Wait("the forecast was refreshed moments ago; try again in "_wait_" seconds", wait)
     $$$ThrowOnError(##class(Ens.Director).CreateBusinessService("TwelveDays.Weather.PollService", .service))
     $$$ThrowOnError(service.ProcessInput(##class(Ens.StringContainer).%New()))
     return ..Reply(202, {"status": "refresh started", "check": "/api/twelvedays/v1/humidity"})
@@ -89,6 +104,7 @@ ClassMethod Plan() As %Status
 ClassMethod RefreshPlan() As %Status
 {
     if '$system.Security.Check("SC_Data_API", "WRITE") return ..Reply(403, {"error": "re-planning needs SC_Data_API:WRITE, the right to change SCO data"})
+    if ..TooSoon("plan", .wait) return ..Wait("the plan was rebuilt moments ago; try again in "_wait_" seconds", wait)
     try {
         set result = ##class(TwelveDays.Plan.Packing).Replan(5)
     } catch ex {
@@ -115,9 +131,17 @@ ClassMethod PlanDay(day As %String) As %Status
     return ..Reply(200, {}.%FromJSON(json))
 }
 
-/// GET /plan/sheet?sections=scoreboard,decisions,humidity,days&amp;from=2026-12-11&amp;days=3
+/// GET /plan/sheet/widgets: the IRIS BI dashboard widgets the PDF can print, as [{"name", "title", "pivot", "chart"}].
+ClassMethod SheetWidgets() As %Status
+{
+    return ..Reply(200, [].%FromJSON(##class(TwelveDays.Plan.Sheet).Widgets()))
+}
+
+/// GET /plan/sheet?sections=scoreboard,widget:supplierOnTime,decisions,days&amp;from=2026-12-11&amp;days=3
 /// The plan as a PDF for the warehouse floor. <var>sections</var> picks the parts and the order they
-/// print in; <var>from</var> and <var>days</var> pick the pack days (1 to 14) printed as day sheets.
+/// print in: the plan's own parts and widget:<i>name</i> for a widget of the IRIS BI dashboard
+/// (GET /plan/sheet/widgets lists them). <var>from</var> and <var>days</var> pick the pack days (1 to 14)
+/// printed as day sheets.
 ClassMethod PlanSheet() As %Status
 {
     set sections = $zconvert($get(%request.Data("sections", 1)), "L"), from = $get(%request.Data("from", 1))
@@ -125,11 +149,17 @@ ClassMethod PlanSheet() As %Status
     set:sections="" sections = ##class(TwelveDays.Plan.Sheet).#SECTIONS
     set:from="" from = ##class(TwelveDays.Util.Dates).#ASOF
     set:days="" days = 3
-    set known = $listfromstring(##class(TwelveDays.Plan.Sheet).#SECTIONS)
+    set known = $listfromstring(##class(TwelveDays.Plan.Sheet).#SECTIONS), seen = ""
+    set widgets = [].%FromJSON(##class(TwelveDays.Plan.Sheet).Widgets()), iter = widgets.%GetIterator()
+    while iter.%GetNext(, .w) { set known = known_$listbuild("widget:"_$zconvert(w.name, "L")) }
     for i = 1:1:$length(sections, ",") {
-        if '$listfind(known, $piece(sections, ",", i)) {
-            return ..Reply(400, {"error": ("sections is a comma-separated list of: "_##class(TwelveDays.Plan.Sheet).#SECTIONS)})
+        set section = $piece(sections, ",", i)
+        if '$listfind(known, section) {
+            return ..Reply(400, {"error": ("sections is a comma-separated list of: "_##class(TwelveDays.Plan.Sheet).#SECTIONS_
+                                           " and widget:name for a dashboard widget (GET /plan/sheet/widgets)")})
         }
+        if $listfind(seen, section) return ..Reply(400, {"error": ("section "_section_" is listed twice")})
+        set seen = seen_$listbuild(section)
     }
     if '..IsDay(from) return ..Reply(400, {"error": "from must be a real date, YYYY-MM-DD"})
     if (days '? 1.2N) || (days < 1) || (days > 14) return ..Reply(400, {"error": "days must be a whole number from 1 to 14"})
@@ -159,6 +189,74 @@ ClassMethod IsDay(day As %String) As %Boolean
     return ($extract(day, 1, 4) >= 2000) && ($extract(day, 1, 4) <= 2100)
 }
 
+/// GET /kpi/{name}?expandDimension=supplier
+/// One of Twelve Days' KPIs as SCO computes it: its definition (thresholds, dimensions) and its values,
+/// through SCO's KPI API (scbiAPI) called in this process. The desk reads its KPIs here rather than from
+/// /api/SC/scbi, whose web application admits only users who may also edit and delete KPI definitions.
+ClassMethod Kpi(name As %String) As %Status
+{
+    if '$listfind($listfromstring(..#KPIS), name) return ..Reply(404, {"error": ("not a Twelve Days KPI; one of: "_..#KPIS)})
+    set status = ##class(TwelveDays.Util.SCO).Call("GET", "scbi", "/kpi/definitions/"_name, , .definition)
+    if status '= 200 return ..Reply(status, definition)
+    set status = ##class(TwelveDays.Util.SCO).Call("GET", "scbi", "/kpi/values/"_name, , .values)
+    if status '= 200 return ..Reply(status, values)
+    return ..Reply(200, {"definition": (definition), "values": (values.values)})
+}
+
+/// POST /decisions/{uid}/close  {"comment": "Packed on the 21st"}
+/// Closes one of Twelve Days' decisions with SCO's own close action (scbiAPI CloseIssue), so SCO records
+/// the note and re-planning keeps it closed. Only Issues Twelve Days raised (PLAN-*, HUMIDITY-*) can be
+/// closed here.
+ClassMethod CloseDecision(uid As %String) As %Status
+{
+    if ($extract(uid, 1, 5) '= "PLAN-") && ($extract(uid, 1, 9) '= "HUMIDITY-") {
+        return ..Reply(404, {"error": "not a Twelve Days decision; their ids start with PLAN- or HUMIDITY-"})
+    }
+    set comment = "Done"
+    try {
+        set body = {}.%FromJSON(%request.Content)
+        set:$zstrip(body.comment, "<>W")'="" comment = $zstrip(body.comment, "<>W")
+    } catch {
+        // No body or not JSON: close with the default note.
+    }
+    // SCO 1.7.3 answers success to a close whose comment is longer than 512 characters, but leaves the Issue
+    // open; so the note is held to 500 here, and the Issue is read back before the desk is told it closed.
+    if $length(comment) > ..#NOTELENGTH {
+        return ..Reply(400, {"error": ("the note is "_$length(comment)_" characters; SCO keeps at most "_..#NOTELENGTH)})
+    }
+    set status = ##class(TwelveDays.Util.SCO).Call("POST", "scbi", "/closeissue/"_uid, {"comment": (comment)}, .result)
+    if (status '= "") && (status '= 200) return ..Reply(status, result)
+    set status = ##class(TwelveDays.Util.SCO).Call("GET", "scdata", "/issues/"_uid, , .issue)
+    if status '= 200 return ..Reply(status, issue)
+    if issue.status '= "closed" return ..Reply(502, {"error": ("SCO answered that it closed "_uid_", but the Issue is still "_issue.status)})
+    return ..Reply(200, {"closed": (uid), "status": (issue.status), "note": (issue.resolutionNote)})
+}
+
+/// 429 Too Many Requests, with the seconds to wait in the body and in the Retry-After header.
+ClassMethod Wait(message As %String, seconds As %Integer) As %Status
+{
+    do %response.SetHeader("Retry-After", seconds)
+    return ..Reply(429, {"error": (message), "retryAfter": (seconds)})
+}
+
+/// True, with the seconds left in <var>wait</var>, when a desk-only user asks for the same refresh less than
+/// COOLDOWN seconds after the last one. Other users are never held back.
+ClassMethod TooSoon(what As %String, Output wait As %Integer) As %Boolean
+{
+    set wait = 0, now = $zdatetime($ztimestamp, -2)
+    return:'$listfind($listfromstring($roles), "TwelveDaysDesk") 0
+    lock +^TwelveDays.Setup("cooldown", what):1
+    set last = $get(^TwelveDays.Setup("cooldown", what))
+    if (last '= "") && ((now - last) < ..#COOLDOWN) {
+        set wait = ..#COOLDOWN - (now - last)
+        lock -^TwelveDays.Setup("cooldown", what)
+        return 1
+    }
+    set ^TwelveDays.Setup("cooldown", what) = now
+    lock -^TwelveDays.Setup("cooldown", what)
+    return 0
+}
+
 ClassMethod Busy() As %Status
 {
     return ..Reply(503, {"error": "the plan is being rebuilt; try again in a few seconds"})
@@ -169,6 +267,8 @@ ClassMethod Busy() As %Status
 /// Endpoints that change SCO data check SC_Data_API:WRITE themselves.
 ClassMethod OnPreDispatch(pUrl As %String, pMethod As %String, ByRef pContinue As %Boolean) As %Status
 {
+    // Web server processes are reused from request to request: names cached by an earlier one could be stale.
+    do ##class(TwelveDays.Util.Lookup).Clear()
     if (pMethod '= "OPTIONS") && '$system.Security.Check("SC_Data_API", "READ") {
         set pContinue = 0
         do ..Reply(403, {"error": "this API needs SC_Data_API:READ, the right to read SCO data"})
@@ -178,7 +278,7 @@ ClassMethod OnPreDispatch(pUrl As %String, pMethod As %String, ByRef pContinue A
 
 ClassMethod Reply(status As %Integer, body As %DynamicObject) As %Status
 {
-    set %response.Status = status_" "_$case(status, 200: "OK", 202: "Accepted", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 503: "Service Unavailable", : "Error")
+    set %response.Status = status_" "_$case(status, 200: "OK", 202: "Accepted", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 429: "Too Many Requests", 503: "Service Unavailable", : "Error")
     write body.%ToJSON()
     return $$$OK
 }
