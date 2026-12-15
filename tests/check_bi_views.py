@@ -131,6 +131,20 @@ check("Decisions: every PLAN- Issue, with its status", {v["IssueId"]: v["Status"
 kind = lambda uid: ("Pack early" if uid.startswith("PLAN-SHIPEARLY") else "Re-promise" if uid.startswith("PLAN-REPROMISE")
                     else "Chase" if uid.startswith("PLAN-CHASE") else "Other")
 check("Decisions: kinds", {v["IssueId"]: v["Decision"] for v in view}, {i["uid"]: kind(i["uid"]) for i in issues})
+order_customer = {r["ID"]: r["CustomerId"] for r in rows("salesOrders.csv")}
+
+
+def about(issue):
+    """The store and the supplier an Issue is about, from the object it names."""
+    typ, obj = issue.get("impactedObjectType"), issue.get("impactedObjectId")
+    customer = obj if typ == "Customer" else order_customer.get(obj) if typ == "SalesOrder" else None
+    supplier = shipment_supplier.get(obj) if typ == "SupplyShipment" else po_supplier.get(obj) if typ == "PurchaseOrder" else None
+    return (customer_names.get(customer), obj if typ == "SalesOrder" else None, supplier_names.get(supplier))
+
+
+check("Decisions: the store, order and supplier each Issue is about",
+      {v["IssueId"]: (v["Customer"] or None, v["SalesOrderId"] or None, v["Supplier"] or None) for v in view},
+      {i["uid"]: about(i) for i in issues})
 
 # ZoneHumidity: the same hours as the humidity API.
 humidity = call("/api/twelvedays/v1/humidity")
@@ -143,6 +157,15 @@ check("ZoneHumidity: hours the humidity API shows", {k: got.get(k) for k in want
 view = sql("SELECT * FROM TwelveDays_BI.ChaseList")
 check("ChaseList: inbound Christmas baskets wait for", sorted(v["InboundId"] for v in view),
       sorted(r["receiptId"] for r in plan["receipts"]))
+
+# Text columns keep their letter case when a BI tool groups by them (IRIS would otherwise group
+# by, and answer with, the uppercase collation: GOLDEN OVEN BAKERY).
+check("Grouping keeps names as stored",
+      sorted(v["Supplier"] for v in sql("SELECT Supplier FROM TwelveDays_BI.SupplierShipments GROUP BY Supplier")),
+      sorted({supplier_names[r["SupplierId"]] for r in rows("supplyShipments.csv")}))
+check("Grouping keeps outcomes as stored",
+      sorted(v["Outcome"] for v in sql("SELECT Outcome FROM TwelveDays_BI.PlanOrders GROUP BY Outcome")),
+      sorted({v["Outcome"] for v in sql("SELECT Outcome FROM TwelveDays_BI.PlanOrders")}))
 
 print("\nAll checks passed" if not failures else f"\n{len(failures)} check(s) failed")
 sys.exit(1 if failures else 0)
