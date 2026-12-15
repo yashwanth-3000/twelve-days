@@ -22,6 +22,7 @@ export default function MathView() {
     ["Which stock a basket uses", "Lots first expiring first out, only if the lot still has more than 21 days to go on the day it is packed (the contest rule), then inbound deliveries in the order they are expected. A basket is packed only when every part is there."],
     ["The plan", `Day by day from ${dayName(p.asOf)}, each basket is packed on its order's requested ship day, or today if that is past. ${num(s.plan)} Christmas orders reach the shelf in time that way.`],
     ["Decisions", `Pack early: a Christmas order packed on the last day its trip still arrives, if stock allows (${num(s.shipEarly)}). Re-promise: an order promised after Christmas that the plan gets there in time (${num(s.repromise)}). Chase: a delivery that a Christmas basket needs and that would be too late if its supplier were as late as it has ever been (${num(s.toChase)} of ${num(s.receiptsChecked)} checked).`],
+    ["Pricing a decision", "SCO's issue analysis runs Twelve Days' business process on each decision and keeps the result in SCO, one action scenario per way it can end. Cost is the value of Christmas orders that still miss Christmas (for a re-promise, the orders left promised after Christmas); time is the days from the snapshot day to the last day to act. Answering one writes the new date to SCO's sales order, shipment or purchase order, closes the Issue and plans again; every changed field is kept, so undo can put it back."],
     ["Stress tests", `Planned again with every supplier as late as it has ever been: ${num(s.stress.suppliersAtWorst)} on time. With all ${num(s.stress.dampLots)} lots in zones forecast to get damp lost: ${num(s.stress.dampLotsLost)}. Both at once: ${num(s.stress.both)}.${s.stress.lateBy ? ` Planned again with every open delivery 0 to 14 days late: every Christmas order makes it up to ${s.stress.holdsUpTo} days late; at ${(s.stress.holdsUpTo ?? 0) + 1} days, ${num(s.stress.lateBy[(s.stress.holdsUpTo ?? 0) + 1] ?? 0)} do (${num(s.stress.lateByDamp?.[(s.stress.holdsUpTo ?? 0) + 1] ?? 0)} with the damp lots lost too).` : ""}`],
     ["Supplier on-time", "Delivered supply shipments that arrived on or before the requested day, counted by day (the warehouse receives by the day)."],
     ["KPI rounding", kp && kp[0] && kp[1] && kp[0].details && kp[1].details
@@ -49,7 +50,7 @@ export default function MathView() {
         <Section n="02" title="The data behind it" note="Every number here comes from these calls, which any SCO user can make with their own login. Copy one as a curl command; curl asks for the password.">
           <Panel className="math-item" title="REST calls" meta="GET, Basic auth">
             <ul className="calls">
-              {[TD + "/plan", TD + "/plan/day/" + p.asOf, TD + "/humidity", TD + "/lots/next/PART008", TD + "/kpi/ChristmasOrdersOnShelf", SCO_DATA + "/issues"]
+              {[TD + "/plan", TD + "/plan/day/" + p.asOf, TD + "/humidity", TD + "/lots/next/PART008", TD + "/kpi/ChristmasOrdersOnShelf", TD + "/decisions", SCO_DATA + "/issues"]
                 .map((u) => <li key={u}><span className="verb">GET</span><span className="u">{u}</span><CopyCurl path={u} /></li>)}
             </ul>
             <details className="json"><summary>Plan summary as JSON</summary><pre>{JSON.stringify(s, null, 2)}</pre></details>

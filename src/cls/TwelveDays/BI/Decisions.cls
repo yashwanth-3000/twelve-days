@@ -7,7 +7,7 @@ Class TwelveDays.BI.Decisions [ ClassType = view, DdlAllowed, Owner = {_SYSTEM},
     %EXACT(d.SalesOrderId) AS SalesOrderId, %EXACT(d.SupplierId) AS SupplierId, %EXACT(sup.name) AS Supplier,
     %EXACT(d.Description) AS Description, d.Severity, d.Urgency, %EXACT(d.Status) AS Status, d.Raised, d.Closed, %EXACT(d.Note) AS Note
     FROM (SELECT i.uid AS IssueId,
-        CASE WHEN i.uid %STARTSWITH 'PLAN-SHIPEARLY' THEN 'Pack early' WHEN i.uid %STARTSWITH 'PLAN-REPROMISE' THEN 'Re-promise'
+        CASE WHEN i.uid %STARTSWITH 'PLAN-EARLY' THEN 'Pack early' WHEN i.uid %STARTSWITH 'PLAN-REPROMISE' THEN 'Re-promise'
         WHEN i.uid %STARTSWITH 'PLAN-CHASE' THEN 'Chase' ELSE 'Other' END AS Decision,
         CASE i.impactedObjectType WHEN 'Customer' THEN i.impactedObjectId
         WHEN 'SalesOrder' THEN (SELECT so.customerId FROM SC_Data.SalesOrder so WHERE so.uid = i.impactedObjectId) END AS CustomerId,

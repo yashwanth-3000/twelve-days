@@ -51,9 +51,15 @@ ClassMethod Uninstall() As %Status
         if $isobject(prod) {
             for i = prod.Items.Count():-1:1 {
                 set item = prod.Items.GetAt(i)
-                if item.ClassName ? 1"TwelveDays.".E {
+                // Its own hosts, and the Workflow operation that stands for the person who answers.
+                if (item.ClassName ? 1"TwelveDays.".E) || (item.Name = ##class(TwelveDays.BP.DecisionAnalysis).#PLANNER) {
                     do prod.Items.RemoveAt(i)
                     do ##class(Ens.Config.Item).%DeleteId(item.%Id())
+                } elseif item.Name = "Queue Issue Analysis" {
+                    // SCO's own host: back to its default interval.
+                    for j = item.Settings.Count():-1:1 {
+                        if (item.Settings.GetAt(j).Name = "CallInterval") do item.Settings.RemoveAt(j)
+                    }
                 }
             }
             $$$ThrowOnError(prod.%Save())
@@ -72,6 +78,9 @@ ClassMethod Uninstall() As %Status
         for i = 1:1:$length(cubes, ",") { do ##class(%DeepSee.Utils).%KillCube($piece(cubes, ",", i)) }
         $$$ThrowOnError(..KillTables("TwelveDays."))
         kill ^TwelveDays.Setup, ^TwelveDays.Plan
+        if ##class(EnsLib.Workflow.RoleDefinition).%ExistsId(##class(TwelveDays.BP.DecisionAnalysis).#PLANNER) {
+            do ##class(EnsLib.Workflow.RoleDefinition).%DeleteId(##class(TwelveDays.BP.DecisionAnalysis).#PLANNER)
+        }
         $$$ThrowOnError(..UninstallSecurity())
         write !, "Twelve Days: removed from SCO. Its SCO Issues (PLAN-, HUMIDITY-) are kept.", !
     } catch ex {
@@ -87,6 +96,9 @@ ClassMethod KillTables(package As %String) As %Status
     set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT Name FROM %Dictionary.CompiledClass WHERE Name %STARTSWITH ? AND ClassType = 'persistent'", package)
     if rs.%SQLCODE < 0 return $$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message)
     while rs.%Next() {
+        // Classes a business process generates for its own lists have no extent of their own: their
+        // rows are stored with the process, and go with its extent.
+        continue:'##class(%Dictionary.CompiledMethod).%ExistsId(rs.Name_"||%KillExtent")
         set sc = $classmethod(rs.Name, "%KillExtent")
         return:$$$ISERR(sc) sc
     }

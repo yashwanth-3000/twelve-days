@@ -176,8 +176,8 @@ function DecisionsPanel() {
   return (
     <div className="panel-grid">
       <div>
-        <Figure n={FIG.decisions} label="SCO Issues raised today, each closed from the desk with a note" />
-        <p className="muted">Re-planning reads which Issues are closed and keeps them closed, so a decision made once stays made.</p>
+        <Figure n={FIG.decisions} label="SCO Issues raised today, each priced by SCO's issue analysis and answered from the desk" />
+        <p className="muted">An answer writes the new date to SCO and closes the Issue. Re-planning reads which Issues are closed and keeps them closed, so a decision made once stays made.</p>
       </div>
       <ul className="dec-list">
         {rows.map(([h, n, t], i) => (
@@ -303,7 +303,7 @@ const FAQ: [string, string][] = [
   ["What does first expiring first out mean here?", "A basket takes the lot that expires soonest, but never one with 21 days or less to go on the day it is packed. The Lots page shows which lot ships next and why each earlier lot was skipped."],
   ["How is warehouse humidity worked out?", "From an hourly outdoor forecast (Open-Meteo): the same water content warmed to each zone's winter temperature. A zone is at risk when a lot stored there is above its own limit for 3 hours or more in a row."],
   ["Can I see the numbers behind it?", "Yes. The math page explains every figure and lists the REST calls it comes from. The KPIs are SCO's own, with their thresholds, and also appear on an IRIS BI dashboard."],
-  ["What does marking a decision done do?", "It closes the Issue in SCO with your note, through SCO's own API. Re-planning reads that and keeps it closed."],
+  ["What happens when I answer a decision?", "SCO's issue analysis has already priced the ways it can end. Your answer completes its workflow task: the process writes the new date to the sales order or shipment in SCO, SCO closes the Issue with your note, and the plan is made again. Undo puts the dates back."],
 ];
 
 export function Faq() {

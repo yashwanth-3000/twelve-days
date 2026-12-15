@@ -65,7 +65,7 @@ check("SCO Issues refused without a login", fetch("/api/SC/scdata/v1/issues", au
 code = b"".join(fetch(a.decode(), auth=False)[2] for a in assets if a.endswith(b".js")).decode("utf-8", "replace")
 kpis = re.search(r'\["ChristmasOrdersOnShelf"[^\]]*\]', code)
 check("the KPI list is in the build", kpis is not None, True)
-calls = ["/api/twelvedays/v1/plan", "/api/twelvedays/v1/plan/day/2026-12-14", "/api/twelvedays/v1/humidity",
+calls = ["/api/twelvedays/v1/plan", "/api/twelvedays/v1/plan/day/2026-12-14", "/api/twelvedays/v1/humidity", "/api/twelvedays/v1/decisions",
          "/api/twelvedays/v1/lots/next/PART008?shipDate=2026-12-11&minDays=21", "/api/SC/scdata/v1/issues",
          "/api/SC/scdata/v1/products", "/api/SC/scbi/v1/kpi/values/SupplierOnTimeDelivery?expandDimension=supplier",
          "/api/twelvedays/v1/plan/sheet?sections=scoreboard,days&from=2026-12-11&days=1"]

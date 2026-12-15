@@ -31,6 +31,9 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
   <Route Url="/plan/sheet" Method="GET" Call="PlanSheet"/>
   <Route Url="/plan/sheet/widgets" Method="GET" Call="SheetWidgets"/>
   <Route Url="/kpi/:name" Method="GET" Call="Kpi"/>
+  <Route Url="/decisions" Method="GET" Call="Decisions"/>
+  <Route Url="/decisions/:uid/decide" Method="POST" Call="Decide"/>
+  <Route Url="/decisions/:uid/undo" Method="POST" Call="Undo"/>
   <Route Url="/decisions/:uid/close" Method="POST" Call="CloseDecision"/>
 </Routes>
 }
@@ -203,14 +206,85 @@ ClassMethod Kpi(name As %String) As %Status
     return ..Reply(200, {"definition": (definition), "values": (values.values)})
 }
 
-/// POST /decisions/{uid}/close  {"comment": "Packed on the 21st"}
-/// Closes one of Twelve Days' decisions with SCO's own close action (scbiAPI CloseIssue), so SCO records
-/// the note and re-planning keeps it closed. Only Issues Twelve Days raised (PLAN-*, HUMIDITY-*) can be
-/// closed here.
+/// GET /decisions
+/// The plan's decisions with SCO's analysis of each (root cause, impact, the priced options) and the
+/// answer given, with every change it made in SCO.
+ClassMethod Decisions() As %Status
+{
+    return ..Reply(200, [].%FromJSON(##class(TwelveDays.Plan.Options).Decisions()))
+}
+
+/// POST /decisions/{uid}/decide {"option": "A", "comment": "..."}
+/// Answers the decision's workflow task through SCO's completeissueworkflow API with the option Sam
+/// picked. SCO hands the answer to TwelveDays.BP.DecisionAnalysis, which carries it out and closes the
+/// Issue within a few seconds: 202 Accepted, then GET /decisions shows the result.
+ClassMethod Decide(uid As %String) As %Status
+{
+    if $extract(uid, 1, 5) '= "PLAN-" return ..Reply(404, {"error": "not a plan decision; their ids start with PLAN-"})
+    if '$system.Security.Check("SC_BI_API", "WRITE") return ..Reply(403, {"error": "answering a decision needs SC_BI_API:WRITE, the right to use SCO's Issue actions"})
+    try {
+        set body = {}.%FromJSON(%request.Content)
+    } catch {
+        return ..Reply(400, {"error": "send a JSON body with the option (A or B) and an optional comment"})
+    }
+    set option = $zstrip(body.option, "<>W"), comment = $zstrip(body.comment, "<>W")
+    if $length(comment) > ..#NOTELENGTH {
+        return ..Reply(400, {"error": ("the note is "_$length(comment)_" characters; SCO keeps at most "_..#NOTELENGTH)})
+    }
+    set all = [].%FromJSON(##class(TwelveDays.Plan.Options).Decisions()), found = ""
+    set iter = all.%GetIterator()
+    while iter.%GetNext(, .d) { set:d.uid=uid found = d }
+    if found = "" return ..Reply(404, {"error": ("no decision "_uid)})
+    if found.status = "closed" return ..Reply(409, {"error": "this decision is already closed"})
+    set analysis = found.analysis
+    if ('$isobject(analysis)) || (analysis.status '= "workflow") || (found.status '= "workflow") {
+        return ..Reply(409, {"error": "SCO is still pricing the options for this decision; try again in a few seconds", "retryAfter": 5})
+    }
+    set offered = 0, iter = analysis.options.%GetIterator()
+    while iter.%GetNext(, .o) { set:o.optionNumber=option offered = 1 }
+    if 'offered return ..Reply(400, {"error": ("option "_option_" is not one of this decision's options")})
+    // Who decided, and the note: SCO's API completes the task without a user, so the process reads them here.
+    kill ^TwelveDays.Decision(uid)
+    set ^TwelveDays.Decision(uid, "option") = option, ^TwelveDays.Decision(uid, "user") = $username
+    set ^TwelveDays.Decision(uid, "comment") = comment
+    set status = ##class(TwelveDays.Util.SCO).Call("POST", "scbi", "/completeissueworkflow/"_uid, {"selectedOption": (option), "comment": ($select(comment = "": "Option "_option, 1: comment))}, .result)
+    if (status '= 200) && (status '= 201) {
+        kill ^TwelveDays.Decision(uid)
+        return ..Reply($select(status = "": 502, 1: status), result)
+    }
+    return ..Reply(202, {"uid": (uid), "option": (option), "message": "SCO is carrying out the answer; the decision closes in a few seconds."})
+}
+
+/// POST /decisions/{uid}/undo
+/// Undoes the answer given on a decision: puts back the dates it changed in SCO, opens the decision
+/// again and plans again.
+ClassMethod Undo(uid As %String) As %Status
+{
+    if $extract(uid, 1, 5) '= "PLAN-" return ..Reply(404, {"error": "not a plan decision; their ids start with PLAN-"})
+    if '$system.Security.Check("SC_Data_API", "WRITE") || '$system.Security.Check("SC_BI_API", "WRITE") {
+        return ..Reply(403, {"error": "undoing an answer needs SC_Data_API:WRITE and SC_BI_API:WRITE"})
+    }
+    try {
+        set restored = ##class(TwelveDays.Plan.Options).Undo(uid)
+    } catch ex {
+        if ex.DisplayString() [ "no decision to undo" return ..Reply(409, {"error": "this decision has no answer to undo"})
+        if ex.Name = "Busy" return ..Reply(409, {"error": "another re-plan is running; try again in a minute"})
+        throw ex
+    }
+    return ..Reply(200, {"uid": (uid), "restored": (restored), "message": "Put back as it was; SCO is pricing the decision's options again."})
+}
+
+/// POST /decisions/{uid}/close  {"comment": "Moved the pallets"}
+/// Closes one of Twelve Days' humidity alerts (HUMIDITY-*) with SCO's own close action (scbiAPI
+/// CloseIssue), so SCO records the note and the next check keeps it closed. A plan decision (PLAN-*)
+/// is answered with POST /decisions/{uid}/decide instead: 409 here.
 ClassMethod CloseDecision(uid As %String) As %Status
 {
-    if ($extract(uid, 1, 5) '= "PLAN-") && ($extract(uid, 1, 9) '= "HUMIDITY-") {
-        return ..Reply(404, {"error": "not a Twelve Days decision; their ids start with PLAN- or HUMIDITY-"})
+    if $extract(uid, 1, 5) = "PLAN-" {
+        return ..Reply(409, {"error": "a plan decision is closed by picking how it ended: POST /decisions/{uid}/decide with one of its options"})
+    }
+    if $extract(uid, 1, 9) '= "HUMIDITY-" {
+        return ..Reply(404, {"error": "not a Twelve Days alert; their ids start with HUMIDITY-"})
     }
     set comment = "Done"
     try {

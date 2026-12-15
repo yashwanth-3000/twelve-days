@@ -5,13 +5,13 @@
 /// one nobody knows when it is not set, so the image's well-known password never faces the
 /// internet.</li>
 /// <li>A demo user (DEMO_USER / DEMO_PASSWORD, default demo / holiday-rush) can read SCO through SCO's
-/// read-only API role and work the desk through Twelve Days' API: mark decisions done, re-plan,
+/// read-only API role and work the desk through Twelve Days' API: answer decisions or undo an answer, re-plan,
 /// refresh the forecast, open the IRIS BI dashboard. It cannot change or delete anything else in
 /// SCO, and has no Management Portal page past the empty home page, no code and no security
 /// rights (see TwelveDays.Setup.WebApps for the TwelveDaysDesk role).</li>
 /// <li>The forecast operation replays the recorded storm week in process, since the replay
 /// container does not exist there (WEATHER_MODE=live uses Open-Meteo instead).</li>
-/// <li>Every 30 minutes, decisions closed by hand more than 30 minutes ago are opened again, so the
+/// <li>Every 30 minutes, answers given more than 30 minutes ago are undone and their decisions opened again, so the
 /// next visitor finds the same morning.</li>
 /// </ul>
 Class TwelveDays.Setup.Demo
@@ -113,7 +113,7 @@ ClassMethod Schedule() As %Status
     &sql(SELECT ID INTO :id FROM %SYS.Task WHERE Name = :name)
     set task = $select(SQLCODE = 0: ##class(%SYS.Task).%OpenId(id), 1: ##class(%SYS.Task).%New())
     set task.Name = ..#TASK, task.NameSpace = "SC", task.TaskClass = "TwelveDays.Setup.DemoResetTask"
-    set task.Description = "Opens again the decisions the online demo's visitors closed"
+    set task.Description = "Undoes the answers the online demo's visitors gave and opens their decisions again"
     set task.RunAsUser = "SuperUser"
     set task.TimePeriod = 0, task.DailyFrequency = 1, task.DailyFrequencyTime = 0, task.DailyIncrement = 30
     set task.DailyStartTime = 0, task.DailyEndTime = 86399
@@ -122,7 +122,8 @@ ClassMethod Schedule() As %Status
     return task.%Save()
 }
 
-/// Opens again, through SCO's own Issue API, every Twelve Days decision closed by hand (on the demo, by a
+/// Puts back what visitors' answers to decisions changed in SCO (TwelveDays.Plan.Options.Revert), then
+/// opens again, through SCO's own Issue API, every Twelve Days decision closed by hand (on the demo, by a
 /// visitor) that has not changed for KEEPMINUTES. Issues Twelve Days closed itself are left alone,
 /// since re-planning and the humidity check manage those: the plan's notes start "No longer needed:",
 /// the humidity check's "No longer forecast:" (TwelveDays.Humidity.Zones). Returns how many it opened.
@@ -134,6 +135,8 @@ ClassMethod Reset(minutes As %Integer = -1) As %Integer [ Language = python ]
 
     sco = iris.cls("TwelveDays.Util.SCO")
     keep = int(minutes) if int(minutes) >= 0 else int(iris.cls("TwelveDays.Setup.Demo")._GetParameter("KEEPMINUTES"))
+    # First put back the dates visitors' answers changed in SCO's orders and shipments.
+    restored = iris.cls("TwelveDays.Plan.Options").Revert(keep)
     opened = 0
     for (uid,) in list(iris.sql.exec(
             "SELECT %EXACT(uid) FROM SC_Data.Issue WHERE status = 'closed' "
@@ -147,12 +150,15 @@ ClassMethod Reset(minutes As %Integer = -1) As %Integer [ Language = python ]
         issue = got["body"]
         issue.update({"status": "open", "resolutionNote": "", "resolutionType": ""})
         # Fields SCO fills in itself are refused on the way back in.
-        for k in ("ID", "closeTime", "resolutionUser", "lastUpdatedTime", "recordCreatedTime"):
+        for k in ("ID", "closeTime", "resolutionUser", "lastUpdatedTime", "recordCreatedTime", "latestAnalysis"):
             issue.pop(k, None)
         put = json.loads(sco.CallJSON("PUT", "scdata", f"/issues/{uid}", json.dumps(issue)))
         if int(put["status"]) not in (200, 201):
             raise RuntimeError(f"SCO refused PUT /issues/{uid}: {put}")
         opened += 1
+    if restored or opened:
+        # Plan again: the decisions get their options priced from the data as it was.
+        iris.cls("TwelveDays.Plan.Packing").Replan(120)
     return opened
 }
 

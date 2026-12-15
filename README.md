@@ -2,11 +2,14 @@
 
 # Twelve Days
 
+[![checks](https://github.com/yashwanth-3000/twelve-days/actions/workflows/checks.yml/badge.svg)](https://github.com/yashwanth-3000/twelve-days/actions/workflows/checks.yml)
+
 **The packing plan for the run-up to Christmas, built on InterSystems Supply Chain Orchestrator.**
 
 **TL;DR** Twelve Days plans every open basket order day by day from SCO's own data. It finds that all
 216 orders wanted by Christmas Eve can reach the shelf in time if 12 are packed early and 82 promises
-are corrected, and it puts those decisions into SCO as Issues. A weather forecast (a recorded storm week
+are corrected, and it puts those decisions into SCO as Issues. SCO's own issue analysis prices how each
+one can end, and Sam's answer is written back to SCO's sales orders and shipments. A weather forecast (a recorded storm week
 by default, or live from Open-Meteo) becomes a humidity risk per warehouse zone, also as SCO Issues.
 One `docker compose up -d --build` installs it all.
 
@@ -33,6 +36,12 @@ What it does that SCO alone does not:
   trip to the store) and says which order lands when, not only which order is late.
 - **Decisions you can act on, kept in step.** Each re-plan updates the Issues it raised. An Issue a
   person closed stays closed, with their note, even when the plan would raise it again.
+- **Decisions answered in SCO.** SCO's issue analysis runs Twelve Days' business process on each
+  decision. It prices the ways the decision can end as SCO action scenarios, for example *customer
+  takes it early* or *customer keeps the date*. It then waits for Sam as an Interoperability Workflow
+  task. Sam records what happened. The process writes the new date to SCO's sales order, shipment
+  or purchase order, keeps a record of every field it changed, and SCO closes the Issue with Sam's
+  note. The plan is then made again from the changed data. Undo puts every date back.
 - **Stress-tested.** The same plan is re-run with every supplier as late as it has ever been, and
   with the damp lots thrown away, so "216" is a tested number.
 - **Weather inside the warehouse.** The outdoor dew point gives the relative humidity in each zone
@@ -41,9 +50,9 @@ What it does that SCO alone does not:
 
 ![Plan view: 216 of 216 Christmas orders on the shelf in time with today's decisions, and SCO's KPIs with their status and targets](docs/images/plan.png)
 
-| Today's decisions, as SCO Issues | Next lot to ship, and why sooner lots were skipped |
+| Today's decisions, priced by SCO's issue analysis | Next lot to ship, and why sooner lots were skipped |
 |---|---|
-| ![Decisions view: Pack early, one card per order, with a note field and Mark done](docs/images/decisions.png) | ![Lots view: lot PART004-20270104-01 ships; five lots that expire sooner are listed with the reason](docs/images/lots.png) |
+| ![Decisions view: a pack-early decision with the two ways SCO's issue analysis priced it, customer takes it early (recommended) or keeps the date, a note field and Record A in SCO](docs/images/decisions.png) | ![Lots view: lot PART004-20270104-01 ships; five lots that expire sooner are listed with the reason](docs/images/lots.png) |
 | **Warehouse humidity by zone** | **IRIS BI dashboard** |
 | ![Humidity view: forecast humidity per zone over four days, and the lots above their limit in each zone](docs/images/humidity.png) | ![IRIS BI dashboard Holiday Rush: Christmas orders by customer, supplier on-time, due state, zone humidity, expiry, revenue](docs/images/dashboard.png) |
 
@@ -110,16 +119,23 @@ python3 tests/check_kpis.py dataset
 python3 tests/check_plan.py dataset
 python3 tests/check_web.py
 python3 tests/check_bi_views.py dataset
+python3 tests/check_decisions.py
 ```
 
-The checks write to SCO, as a user would: they plan again, refresh the forecast, and close and
-reopen one Issue. Run them on a test instance, not on data you care about. They sign in as
+The checks write to SCO, as a user would: they plan again, refresh the forecast, answer three
+decisions and undo every answer. Run them on a test instance, not on data you care about. They sign in as
 `SuperUser` / `SYS`; set `IRIS_USER` and `IRIS_PASSWORD` to use another login. For an instance on
 another address, give it after the dataset folder (`python3 tests/check_plan.py dataset http://localhost:52780`;
-`check_web.py` takes it as its only argument).
+`check_web.py` and `check_decisions.py` take it as their only argument). `check_decisions.py` reads
+each decision's priced options from SCO's own Issue API and works them out again from the plan. It
+then answers a pack-early decision and a re-promise, reads the changed sales orders back from SCO,
+undoes both answers and checks that every date is back.
+
+Every push runs the same steps on GitHub Actions (`.github/workflows/checks.yml`). It builds the web
+pages, installs the app with `docker compose up` on SCO's community image, and runs every check above.
 
 Each script prints one `PASS`/`FAIL` line per check and ends with `All checks passed`. The
-checks cover: lots 30, humidity 31, KPIs 78, plan 45, web pages 66, BI views 26.
+checks cover: lots 30, humidity 31, KPIs 78, plan 48, web pages 66, BI views 26, decisions 126.
 
 ### Or install with IPM
 
@@ -178,20 +194,20 @@ The init method makes the container safe to put online:
 
 - SuperUser, _SYSTEM and Admin lose the image's default password.
 - The `demo` login reads SCO through SCO's read-only API role (`SC_SC_API_RO`) and the IRIS BI
-  dashboard. It changes nothing in SCO except through the Twelve Days API: mark a decision done,
-  plan again, refresh the forecast. It cannot delete or edit SCO's data, Issues or KPI definitions,
+  dashboard. It changes nothing in SCO except through the Twelve Days API: answer a decision or
+  undo the answer, close a humidity alert, plan again, refresh the forecast. It cannot delete or edit SCO's data, Issues or KPI definitions,
   and of the Management Portal it opens only the dashboards. The sign-in card shows this login,
   with a button that fills it in.
 - The storm week is replayed in process, since there is no replay container next to it, and the
   first forecast and plan run as soon as the container starts.
-- Every 30 minutes the decisions marked done by hand more than 30 minutes earlier are opened again,
-  so the next visitor starts from the same morning.
+- Every 30 minutes the answers given more than 30 minutes earlier are undone: their dates are put
+  back and the decisions opened again, so the next visitor starts from the same morning.
 
 ## Try it: a morning at the warehouse
 
 1. Open the **web page**, press **Open the desk** and sign in (the Docker install fills in `SuperUser` / `SYS` for you). The scoreboard shows 216 of 216. Below it are the SCO KPIs and the baskets packed each day.
 2. The day sheet under the chart opens on Fri 11 Dec (click any bar for another day). Its **Receive**, **Pick** and **Pack** tabs show the inbound to receive, the lots to pick zone by zone (first expiring first, never one with 21 days or less to go), and the orders to pack.
-3. Open **Decisions**. These are the plan's Issues, read straight from SCO. Mark one done with a note: it is closed in SCO. Press **Re-plan**: the plan runs again from SCO's data and the Issue stays closed.
+3. Open **Decisions**. These are the plan's Issues in SCO, each with the options SCO's issue analysis priced: what misses Christmas, and the days left to act. Pick how a call ended, add a note and record it. SCO's process writes the new date to the sales order and closes the Issue, and the plan runs again. **What changed in SCO** lists every date it wrote. **Undo** puts them back and opens the decision again.
 4. Open **Humidity**. The recorded storm week pushes the receiving dock to 100%. The zones show which lots will get damp and when. Each damp zone is an SCO Issue.
 5. Open **Print**. Pick the plan's sections and any of the IRIS BI dashboard's widgets, put them in order, then open the PDF for the warehouse floor.
 
@@ -236,6 +252,27 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
   - *Re-promise:* an order promised after Christmas that the plan gets there in time.
   - *Chase:* inbound that a Christmas basket waits for and that would be too late if its supplier were as late as it has ever been.
 - **SCO Issues.** Decisions become `PLAN-*` Issues. They are kept in step with each new plan: raised when needed, updated only when something changed, closed with a note when no longer needed. An Issue a person closed stays closed.
+- **Answers, through SCO's issue analysis** (`TwelveDays.BP.DecisionAnalysis`, `TwelveDays.Plan.Options`).
+  Each `PLAN-*` Issue names this business process as its `processName`. Whenever a decision is raised,
+  changed or opened again, the plan asks SCO to analyse it (`scbi` `runissueanalysis`). The process
+  fills SCO's analysis (root cause, impact, recommendation) and adds one SCO action scenario per way
+  the decision can end:
+
+  | Decision | A (recommended) | B |
+  |---|---|---|
+  | `PLAN-EARLY-{order}` | *Customer takes it early*: the sales order's `requestedShipDate` moves to the pack day | *Customer keeps the date*: nothing changes |
+  | `PLAN-REPROMISE-{customer}` | *Re-promised*: each order's `committedDeliveryDate` moves to the day it is on the shelf | *Promise left as it is* |
+  | `PLAN-CHASE-{receipt}` | *Confirmed on time* | *It will be late*: the shipment's `estimatedTimeOfArrival` (or the purchase order's `requestedDeliveryDate`) moves back by the supplier's worst lateness |
+
+  Cost is the value of Christmas orders that miss Christmas (or, for a re-promise, stay promised
+  after Christmas). Time is the days left to act. The process then waits for Sam as an
+  Interoperability Workflow task. The task goes to the role *Twelve Days Planner*, so it also shows
+  in the Management Portal's Workflow inbox. Answering it (`POST /decisions/{uid}/decide`, which
+  completes the task through SCO's `completeissueworkflow`) runs the rest of the process. It writes
+  the change through SCO's data API, records each changed field in
+  `TwelveDays.Data.DecisionChange`, and SCO closes the Issue with Sam's note. The plan is then made
+  again on the changed data. Undo (`POST /decisions/{uid}/undo`) writes the old dates back, reopens
+  the Issue, and SCO prices it again.
 - **Re-planning.** The plan runs again after every hourly weather refresh, or with `POST /api/twelvedays/v1/plan/refresh`.
 
 | API | Returns |
@@ -245,7 +282,10 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 | `GET /api/twelvedays/v1/plan/sheet?sections=&from=&days=` | the printable plan as PDF; sections are `scoreboard`, `decisions`, `humidity`, `days` and `widget:{name}` for a dashboard widget, in the order given |
 | `GET /api/twelvedays/v1/plan/sheet/widgets` | the IRIS BI dashboard widgets the PDF can print |
 | `POST /api/twelvedays/v1/plan/refresh` | plans again and brings the Issues in step |
-| `POST /api/twelvedays/v1/decisions/{PLAN-… or HUMIDITY-…}/close` | closes one of the app's Issues in SCO with a note (`{"comment": "..."}`) |
+| `GET /api/twelvedays/v1/decisions` | every plan decision with SCO's latest analysis of it (its priced options) and the answer given, with each date it changed |
+| `POST /api/twelvedays/v1/decisions/{PLAN-…}/decide` | `{"option": "A", "comment": "..."}` answers the decision's workflow task in SCO; `202`, and SCO closes the Issue a few seconds later. `409` while SCO is still pricing it, `400` for an option it did not offer |
+| `POST /api/twelvedays/v1/decisions/{PLAN-…}/undo` | puts back every date the answer changed in SCO and opens the decision again |
+| `POST /api/twelvedays/v1/decisions/{HUMIDITY-…}/close` | closes a humidity alert in SCO with a note (`{"comment": "..."}`). A `PLAN-*` decision answers `409`: it is closed by answering it |
 | `GET /api/twelvedays/v1/kpi/{name}?expandDimension=` | one of the app's Business KPIs: its definition and values, from SCO's KPI API |
 
 ## Bonus points
@@ -257,7 +297,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 | Docker Container Usage | One `docker compose up -d --build` from a clean clone. The dataset is fetched at a pinned commit and checksum-verified, not committed. | + |
 | IPM Package Deployment | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. | + |
 | Online Demo | | |
-| Embedded Python | The packing planner, humidity physics, Issue sync and PDF are all `[Language = python]` methods running inside IRIS. | + |
+| Embedded Python | The packing planner, humidity physics, Issue sync, the decision options and their write-back, and the PDF are all `[Language = python]` methods running inside IRIS. | + |
 | Business Intelligence Visualization | IRIS BI: six cubes, eight SCO Business KPIs and the dashboard *Holiday Rush*. Tableau: eight SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, the plan, the chase list, decisions, lots, zone humidity, packing days), read live over JDBC with the driver inside the SCO image, and the Tableau workbook [bi/twelve-days.twb](bi/twelve-days.twb): pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call ([bi/README.md](bi/README.md)). | + |
 | Implement InterSystems Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), PDF reports for IRIS BI: put dashboard widgets in a list, then print that view as a PDF. The Print view lists the widgets of the IRIS BI dashboard *Holiday Rush* next to the plan's own sections; the reader picks and orders them, and IRIS runs each widget's pivot and draws its numbers and bars into one PDF (fpdf2, inside IRIS). `GET /api/twelvedays/v1/plan/sheet?sections=widget:supplierOnTime,widget:christmasPlan` prints two widgets. | + |
 | Find a bug in Supply Chain Orchestrator (first) | | |
@@ -271,13 +311,14 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 ```
 src/cls/TwelveDays/   ObjectScript and Embedded Python classes
   API/                the REST API at /api/twelvedays/v1
-  Plan/               packing planner, decisions, report, printable sheet
+  Plan/               packing planner, decisions and their options, report, printable sheet
+  BP/                 the business process SCO's issue analysis runs on every plan decision
   Lots/  Humidity/    next-lot picker; zone humidity and Issues
   Orders/             where each sales order stands (due, late for Christmas)
   Weather/            production hosts: poll service, forecast operation, process
   Cube/               IRIS BI cubes behind the Business KPIs
   BI/                 SQL views for Tableau (schema TwelveDays_BI)
-  Data/               the plan's own tables, zones, humidity limits and weather hours
+  Data/               the plan's own tables, zones, humidity limits, weather hours, and the record of every date an answer changed
   Web/                serves the built web pages at /twelvedays/
   Util/               SCO API calls in process, dates, name lookups
   Setup/              installer (Docker build and IPM), web apps, online demo, uninstall

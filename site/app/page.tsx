@@ -31,7 +31,7 @@ const NO_SCRIPT = `
 
 const PAGES: [string, string, IconName, string][] = [
   ["plan", "Plan", "plan", "The scoreboard, SCO's KPIs, baskets packed each day and a day sheet for each"],
-  ["decisions", "Decisions", "decisions", "Pack early, re-promise and chase, as SCO Issues you can mark done"],
+  ["decisions", "Decisions", "decisions", "Pack early, re-promise and chase, priced by SCO and answered there"],
   ["suppliers", "Suppliers", "suppliers", "On-time delivery by supplier, and the inbound Christmas waits for"],
   ["lots", "Lots", "lots", "The next lot of an item to ship, and why earlier lots were skipped"],
   ["humidity", "Humidity", "humidity", "The forecast per warehouse zone and the lots that would get damp"],

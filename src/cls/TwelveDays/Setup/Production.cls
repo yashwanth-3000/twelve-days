@@ -16,6 +16,14 @@ ClassMethod Run(weatherURL As %String = "") As %Status
         do ..AddItem(prod, "TwelveDays.Weather.HumidityProcess", "TwelveDays.Weather.HumidityProcess")
         do ..AddItem(prod, "TwelveDays.Weather.ForecastOperation", "TwelveDays.Weather.ForecastOperation")
         if weatherURL '= "" do ..SetHostSetting(prod, "TwelveDays.Weather.ForecastOperation", "BaseURL", weatherURL)
+        // SCO's issue analysis runs this process for every plan decision, and it asks Sam through the
+        // Workflow operation (its name is the workflow role).
+        do ..AddItem(prod, "TwelveDays.BP.DecisionAnalysis", "TwelveDays.BP.DecisionAnalysis")
+        do ..AddItem(prod, ##class(TwelveDays.BP.DecisionAnalysis).#PLANNER, "EnsLib.Workflow.Operation")
+        $$$ThrowOnError(..PlannerRole())
+        // SCO's queue starts one issue analysis at a time; it looks every 30 seconds by default, so the
+        // decisions of a plan would take minutes to be priced. Every 5 seconds is enough.
+        do ..SetHostSetting(prod, "Queue Issue Analysis", "CallInterval", 5, "Adapter")
         $$$ThrowOnError(prod.%Save())
         set sc = $$$OK
         if ##class(Ens.Director).IsProductionRunning() {
@@ -27,17 +35,42 @@ ClassMethod Run(weatherURL As %String = "") As %Status
     return sc
 }
 
-ClassMethod SetHostSetting(prod As Ens.Config.Production, itemName As %String, name As %String, value As %String)
+/// The workflow role Sam's tasks go to, with SuperUser and the demo login as members, so the tasks
+/// also show in the Workflow inbox of the Management Portal. Safe to run again.
+ClassMethod PlannerRole() As %Status
+{
+    set role = ##class(TwelveDays.BP.DecisionAnalysis).#PLANNER
+    try {
+        if '##class(EnsLib.Workflow.RoleDefinition).%ExistsId(role) {
+            $$$ThrowOnError(##class(EnsLib.Workflow.RoleDefinition).CreateRole(role))
+        }
+        for user = "SuperUser", ##class(TwelveDays.Setup.Demo).DemoName() {
+            if '##class(EnsLib.Workflow.UserDefinition).%ExistsId(user) {
+                $$$ThrowOnError(##class(EnsLib.Workflow.UserDefinition).CreateUser(user, $select(user = "SuperUser": "Planner", 1: "Planner (demo login)")))
+            }
+            set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*) AS n FROM EnsLib_Workflow.RoleMembership WHERE RoleName = ? AND UserName = ?", role, user)
+            if rs.%Next() && (rs.n = 0) {
+                $$$ThrowOnError(##class(EnsLib.Workflow.RoleDefinition).AddUserToRole(role, user))
+            }
+        }
+        set sc = $$$OK
+    } catch ex {
+        set sc = ex.AsStatus()
+    }
+    return sc
+}
+
+ClassMethod SetHostSetting(prod As Ens.Config.Production, itemName As %String, name As %String, value As %String, target As %String = "Host")
 {
     for i = 1:1:prod.Items.Count() {
         set item = prod.Items.GetAt(i)
         continue:item.Name'=itemName
         for j = 1:1:item.Settings.Count() {
             set s = item.Settings.GetAt(j)
-            if (s.Name = name) && (s.Target = "Host") set s.Value = value return
+            if (s.Name = name) && (s.Target = target) set s.Value = value return
         }
         set s = ##class(Ens.Config.Setting).%New()
-        set s.Name = name, s.Value = value, s.Target = "Host"
+        set s.Name = name, s.Value = value, s.Target = target
         do item.Settings.Insert(s)
     }
 }

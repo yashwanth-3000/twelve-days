@@ -28,6 +28,7 @@ import math
 import os
 import statistics
 import sys
+import time
 import urllib.request
 from collections import defaultdict
 from datetime import date, timedelta
@@ -297,23 +298,39 @@ plan_issues = {i["uid"]: i for i in issues if i["uid"].startswith("PLAN-")}
 customers = {by_order[o][0]["customer"] for o, w in want.items() if w["repromise"]}
 check("re-promise Issues, one per customer", sorted(u for u in plan_issues if u.startswith("PLAN-REPROMISE-")),
       sorted(f"PLAN-REPROMISE-{c}" for c in customers))
-check("ship-early Issues, one per order", sorted(u for u in plan_issues if u.startswith("PLAN-SHIPEARLY-")),
-      sorted(f"PLAN-SHIPEARLY-{o}" for o, w in want.items() if w["outcome"] == "ShipEarly"))
+check("ship-early Issues, one per order", sorted(u for u in plan_issues if u.startswith("PLAN-EARLY-")),
+      sorted(f"PLAN-EARLY-{o}" for o, w in want.items() if w["outcome"] == "ShipEarly"))
 check("decision descriptions fit SCO's 128 characters", [u for u, i in plan_issues.items() if len(i["description"]) >= 128], [])
 status, again = call("POST", "/api/twelvedays/v1/plan/refresh")
 check("planning again changes no Issue", {k: v for k, v in again["issues"].items() if v}, {})
-early = sorted(u for u in plan_issues if u.startswith("PLAN-SHIPEARLY-"))[0]
+early = sorted(u for u in plan_issues if u.startswith("PLAN-EARLY-"))[0]
+# A decision waits for Sam's answer (SCO issue analysis + workflow, see check_decisions.py): it is closed
+# by picking how it ended. "Customer keeps the date" changes nothing in SCO, so the plan stays as it is.
+def wait_until(test, seconds=300):
+    end = time.time() + seconds
+    while time.time() < end:
+        got = test()
+        if got:
+            return got
+        time.sleep(3)
+    return None
+priced = lambda: (lambda i: i if i["status"] == "workflow" and (i.get("latestAnalysis") or {}).get("status") == "workflow" else None)(
+    call("GET", f"/api/SC/scdata/v1/issues/{early}")[1])
+check("the decision waits for Sam, its options priced by SCO", wait_until(priced) is not None, True)
+check("a plan decision is not closed by hand", call("POST", f"/api/twelvedays/v1/decisions/{early}/close", {"comment": "x"})[0], 409)
+check("a note longer than SCO keeps is refused", call("POST", f"/api/twelvedays/v1/decisions/{early}/decide", {"option": "B", "comment": "x" * 501})[0], 400)
 try:
-    status, _ = call("POST", f"/api/twelvedays/v1/decisions/{early}/close", {"comment": "Packed this one by hand"})
-    check("the desk closes a decision through SCO's close action", status, 200)
-    status, closed = call("GET", f"/api/SC/scdata/v1/issues/{early}")
-    check("SCO records it closed, with the note", (closed["status"], closed["resolutionNote"]), ("closed", "Packed this one by hand"))
-    status, again = call("POST", "/api/twelvedays/v1/plan/refresh")
-    check("an Issue a person closed stays closed", early in again["issues"]["kept closed"], True)
+    status, _ = call("POST", f"/api/twelvedays/v1/decisions/{early}/decide", {"option": "B", "comment": "Packed this one by hand"})
+    check("POST /decisions/{uid}/decide is accepted", status, 202)
+    closed = wait_until(lambda: (lambda i: i if i["status"] == "closed" else None)(call("GET", f"/api/SC/scdata/v1/issues/{early}")[1]), 90)
+    check("SCO closes it with the note", (closed or {}).get("resolutionNote"), "Packed this one by hand")
+    # The answer starts a plan of its own; while it runs, another answers 503 and asks to try again.
+    again = wait_until(lambda: (lambda r: r[1] if r[0] == 200 else None)(call("POST", "/api/twelvedays/v1/plan/refresh")), 180)
+    check("an Issue a person closed stays closed", early in (again or {}).get("issues", {}).get("kept closed", []), True)
 finally:
-    # Reopen it even if a check above failed, so the next run starts from the same plan.
-    status, _ = call("PUT", f"/api/SC/scdata/v1/issues/{early}", {**plan_issues[early], "status": "open"})
-    check("reopened for the next run", status in (200, 201), True)
+    # Undo it even if a check above failed, so the next run starts from the same plan.
+    status, _ = call("POST", f"/api/twelvedays/v1/decisions/{early}/undo")
+    check("undone and reopened for the next run", status, 200)
 status, _ = call("POST", "/api/twelvedays/v1/decisions/CUST-1/close", {"comment": "x"})
 check("only Twelve Days' own Issues can be closed there", status, 404)
 

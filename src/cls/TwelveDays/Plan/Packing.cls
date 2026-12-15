@@ -75,6 +75,18 @@ ClassMethod Replan(wait As %Integer = 60) As %String
     return {"summary": ({}.%FromJSON(summary)), "issues": ({}.%FromJSON(issues))}.%ToJSON()
 }
 
+/// The plan after Sam's answer to a decision, started as a background job by
+/// TwelveDays.BP.DecisionAnalysis. Waits up to two minutes for a re-plan already running; a failure is
+/// logged, not thrown.
+ClassMethod ReplanAfterDecision()
+{
+    try {
+        do ..Replan(120)
+    } catch ex {
+        do ##class(%SYS.System).WriteToConsoleLog("Twelve Days: plan after a decision failed: "_ex.DisplayString(), 0, 1)
+    }
+}
+
 /// Waits up to <var>wait</var> seconds for any re-plan to finish and keeps it from starting until
 /// EndRead() is called. Returns 0 if the re-plan did not finish in time.
 ClassMethod BeginRead(wait As %Integer = 30) As %Boolean

@@ -16,3 +16,18 @@ export interface Plan { asOf: string; christmasEve: string; summary: PlanSummary
 export interface Issue {
   uid: string; status: string; urgency: number; impactedObjectType: string; impactedObjectId: string; description: string; resolutionNote?: string;
 }
+
+/** One way a plan decision can end, priced by SCO's issue analysis (an ActionScenario). */
+export interface DecisionOption {
+  optionNumber: string; optionName: string; description: string; supportingData: string;
+  /** Value of Christmas orders off the shelf by Christmas Eve (or still promised after Christmas) after this option. */
+  costImpact: number;
+  /** Days left to act: to the pack day, or to the day the receipt is needed. */
+  timeImpact: number;
+  feasibility: number; recommended: boolean;
+}
+export interface DecisionAnalysis { run: number; status: string; rootCause: string; impact: string; recommendation: string; workflowTask: string; options: DecisionOption[] }
+export interface DecisionChange { objectType: string; objectId: string; field: string; before: string; after: string; reason: string }
+export interface DecisionAnswer { option: string; optionName: string; by: string; at: string; comment: string; reverted: boolean; changes: DecisionChange[] }
+/** GET /decisions: a PLAN- Issue with SCO's latest analysis of it and the answer given. */
+export interface PlanDecision extends Issue { severity: number; resolutionType?: string; analysis: DecisionAnalysis | null; decision: DecisionAnswer | null }

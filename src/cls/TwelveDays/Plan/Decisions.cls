@@ -1,10 +1,15 @@
 /// Turns the packing plan into SCO Issues Sam can work through: one per customer with orders to
 /// re-promise, one per order to pack early, and one per inbound shipment or purchase order worth
 /// chasing. Run after every plan; see TwelveDays.Util.Issues for how Issues are kept in step.
+/// Each names <class>TwelveDays.BP.DecisionAnalysis</class> as its process: SCO's issue analysis
+/// prices how it can end and waits for Sam's answer (see <class>TwelveDays.Plan.Options</class>).
 Class TwelveDays.Plan.Decisions
 {
 
 Parameter PREFIX = "PLAN-";
+
+/// The business process SCO's issue analysis runs for these Issues.
+Parameter PROCESS = "TwelveDays.BP.DecisionAnalysis";
 
 ClassMethod Raise() As %String [ Language = python ]
 {
@@ -47,7 +52,9 @@ ClassMethod Raise() As %String [ Language = python ]
             "SELECT %EXACT(salesOrderId), %EXACT(customerId), requestShipDate, decidedPackDay "
             "FROM TwelveDays_Data.PlanOrder WHERE outcome = 'ShipEarly'"):
         pack, ship_by = day(pack), day(ship_by)
-        wanted[f"{prefix}SHIPEARLY-{oid}"] = {
+        # PLAN-EARLY- and an order uuid make 47 characters: SCO's issue analysis takes uids of at most 50
+        # (SC.Core.BP.Message.RunIssueAnalysisRequest.issueId), although an Issue's uid may hold 256.
+        wanted[f"{prefix}EARLY-{oid}"] = {
             "description": (f"Pack order {oid[:8]} for {lookup.CustomerName(cust)} on {pack:%d %b} instead of "
                             f"{ship_by:%d %b} so it is on the shelf by Christmas Eve"),
             "triggerType": "externalEvent", "impactedObjectType": "SalesOrder", "impactedObjectId": oid,
@@ -67,7 +74,8 @@ ClassMethod Raise() As %String [ Language = python ]
         }
 
     return iris.cls("TwelveDays.Util.Issues").Sync(prefix, json.dumps(wanted),
-                                                    "the latest packing plan no longer calls for it.")
+                                                    "the latest packing plan no longer calls for it.",
+                                                    iris.cls("TwelveDays.Plan.Decisions")._GetParameter("PROCESS"))
 }
 
 }

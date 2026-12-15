@@ -7,9 +7,11 @@ import base64
 import os
 import csv
 import json
+import time
 import math
 import sys
 import urllib.request
+import urllib.error
 from collections import defaultdict
 from datetime import date, timedelta
 
@@ -29,8 +31,16 @@ def rows(name):
 def kpi(name, dimension=None):
     path = f"/api/SC/scbi/v1/kpi/values/{name}" + (f"?expandDimension={dimension}" if dimension else "")
     req = urllib.request.Request(BASE + path, headers={"Authorization": AUTH})
-    with urllib.request.urlopen(req) as resp:
-        return {v["label"]: v for v in json.load(resp)["values"]}
+    # In the first minutes after a fresh start SCO's KPI API has answered 500 once while the instance
+    # was still settling; a server error is asked again, a wrong value still fails.
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req) as resp:
+                return {v["label"]: v for v in json.load(resp)["values"]}
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or attempt == 4:
+                raise
+            time.sleep(6)
 
 
 def check(name, got, want):

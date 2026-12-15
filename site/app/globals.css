@@ -542,3 +542,35 @@ span.bad, .bad { color: #b91c1c; }
   .view .table-wrap.stack td.num { font-family: var(--mono); }
   .view .table-wrap.stack tbody tr:hover td { background: none; }
 }
+
+/* ---------------------------------------------------------------- decisions SCO's issue analysis priced */
+.decision.answerable { grid-template-columns: 1fr auto; }
+.decision .dec-why, .decision .dec-options, .decision .dec-outcome, .decision .dec-wait { grid-column: 1 / -1; }
+.decision .dec-why { display: grid; gap: 4px; max-width: 760px; }
+.view .decision .dec-why p, .view .decision .dec-outcome p.muted { font-size: 14px; line-height: 21px; font-weight: 400; color: var(--ink-2); }
+.view .decision .dec-why p.muted { color: var(--ink-3); }
+.view .decision form.dec-options { display: block; margin-top: 8px; }
+.dec-options fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.dec-options legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; margin: 0 0 10px; padding: 0; font-size: 14px; font-weight: 500; color: var(--ink); }
+.dec-options legend .src { font: 12px/16px var(--mono); color: var(--ink-3); font-weight: 400; }
+.dec-options .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.view .decision .opt { position: relative; display: grid; grid-template-columns: 26px 1fr; gap: 12px; flex-direction: row; padding: 14px; border: 1px solid var(--line-2); background: var(--paper); color: var(--ink); cursor: pointer; transition: border-color 150ms var(--ease), background-color 150ms var(--ease); }
+.view .decision .opt:hover { border-color: var(--ink-3); }
+.view .decision .opt.on { border-color: var(--ink); background: var(--raised); }
+.opt input { position: absolute; opacity: 0; pointer-events: none; }
+.opt:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.opt-mark { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-2); font: 500 13px/1 var(--mono); color: var(--ink-2); }
+.opt.on .opt-mark { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.opt-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.opt-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--ink); }
+.opt-name .tag { padding: 2px 6px; background: rgba(29, 107, 64, 0.1); color: var(--brand-ink); font: 11px/14px var(--mono); }
+.opt-text { font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.opt-data { font-size: 13px; line-height: 19px; color: var(--ink-3); }
+.opt-figs { margin-top: auto; padding-top: 4px; font: 12px/16px var(--mono); color: var(--ink-2); }
+.view .decision .dec-answer { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; margin-top: 10px; }
+.view .decision .dec-answer .note-field { flex: 1 1 220px; max-width: 560px; }
+.decision .dec-outcome { display: grid; gap: 8px; justify-items: start; }
+.view .decision .dec-outcome p { font-size: 14px; line-height: 21px; font-weight: 400; color: var(--ink-2); }
+.decision .dec-outcome p b { color: var(--ink); font-weight: 500; }
+.decision .dec-outcome details { width: 100%; }
+.view .decision .dec-wait { margin: 4px 0 0; font-size: 14px; font-weight: 400; color: var(--ink-3); }

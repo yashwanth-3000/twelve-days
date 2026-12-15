@@ -260,7 +260,7 @@ ClassMethod Build(sections As %String, fromDay As %String, days As %Integer) As 
         pdf.add_page()
         title("Decisions to work through", "Each is an Issue in Supply Chain Orchestrator. Accept or close it there; "
               "the plan runs again and these lists follow.")
-        groups = [("PLAN-SHIPEARLY-", "Pack early"), ("PLAN-REPROMISE-", "Re-promise"), ("PLAN-CHASE-", "Chase inbound")]
+        groups = [("PLAN-EARLY-", "Pack early"), ("PLAN-REPROMISE-", "Re-promise"), ("PLAN-CHASE-", "Chase inbound")]
         for prefix, label in groups:
             items = [x for x in plan["decisions"] if x["uid"].startswith(prefix)]
             heading(f"{label} ({len(items)})", room=40 if items else 14)

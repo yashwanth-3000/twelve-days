@@ -68,20 +68,20 @@ function PlanArt() {
   );
 }
 
-// ------------------------------------------------------------------ decisions: a note typed, marked done, moved down
+// ------------------------------------------------------------------ decisions: a note typed, answered, moved down
 const DECISIONS = [
   "Pack 2eb6feb2 on 20 Dec, not 21 Dec",
   "Re-promise 9 orders: shelf by 24 Dec",
   "Pack 57039c28 on 20 Dec, not 23 Dec",
 ];
-const NOTE = "Night shift packed it";
+const NOTE = "Agreed on the phone";
 
 function DecisionsArt() {
   const { ref, inView, still } = useLoop(1, 1e9);
   const [phase, setPhase] = useState<"type" | "done" | "move">("type");
   const [typed, setTyped] = useState(0);
   const [rows, setRows] = useState([0, 1, 2]);
-  // Less motion: the last frame, the first decision marked done and moved to the bottom.
+  // Less motion: the last frame, the first decision answered and moved to the bottom.
   useEffect(() => {
     if (still) { setPhase("move"); setRows([1, 2, 0]); setTyped(0); }
   }, [still]);
@@ -113,7 +113,7 @@ function DecisionsArt() {
                   : <motion.span key="o" className="open-dot" exit={{ scale: 0 }} />}
               </AnimatePresence>
               {k === 0 && phase === "type" && (
-                <div className="dec-note"><span>{NOTE.slice(0, typed)}<motion.i className="caret" animate={{ opacity: [1, 0] }} transition={{ duration: 0.5, repeat: Infinity, repeatType: "mirror" }} /></span><b>Mark done</b></div>
+                <div className="dec-note"><span>{NOTE.slice(0, typed)}<motion.i className="caret" animate={{ opacity: [1, 0] }} transition={{ duration: 0.5, repeat: Infinity, repeatType: "mirror" }} /></span><b>Record A</b></div>
               )}
             </motion.div>
           );

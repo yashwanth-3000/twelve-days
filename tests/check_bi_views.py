@@ -130,7 +130,7 @@ issues = [i for i in call("/api/SC/scdata/v1/issues") if i["uid"].startswith("PL
 view = sql("SELECT * FROM TwelveDays_BI.Decisions")
 check("Decisions: every PLAN- Issue, with its status", {v["IssueId"]: v["Status"] for v in view},
       {i["uid"]: i["status"] for i in issues})
-kind = lambda uid: ("Pack early" if uid.startswith("PLAN-SHIPEARLY") else "Re-promise" if uid.startswith("PLAN-REPROMISE")
+kind = lambda uid: ("Pack early" if uid.startswith("PLAN-EARLY") else "Re-promise" if uid.startswith("PLAN-REPROMISE")
                     else "Chase" if uid.startswith("PLAN-CHASE") else "Other")
 check("Decisions: kinds", {v["IssueId"]: v["Decision"] for v in view}, {i["uid"]: kind(i["uid"]) for i in issues})
 order_customer = {r["ID"]: r["CustomerId"] for r in rows("salesOrders.csv")}
