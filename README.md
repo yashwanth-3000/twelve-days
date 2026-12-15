@@ -135,7 +135,7 @@ Every push runs the same steps on GitHub Actions (`.github/workflows/checks.yml`
 pages, installs the app with `docker compose up` on SCO's community image, and runs every check above.
 
 Each script prints one `PASS`/`FAIL` line per check and ends with `All checks passed`. The
-checks cover: lots 30, humidity 31, KPIs 78, plan 48, web pages 66, BI views 26, decisions 126.
+checks cover: lots 30, humidity 32, KPIs 78, plan 48, web pages 66, BI views 26, decisions 126.
 
 ### Or install with IPM
 

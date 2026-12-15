@@ -66,6 +66,9 @@ ClassMethod Replan(wait As %Integer = 60) As %String
             $$$ThrowOnError(##class(%DeepSee.Utils).%BuildCube($piece(cubes, ",", i), 0, 0))
         }
         set issues = ##class(TwelveDays.Plan.Decisions).Raise()
+        // When this re-plan, its cubes and its Issues were all done, at the warehouse (like a forecast's
+        // receivedAt), so a caller can tell a plan made after some change from one made before it.
+        set ^TwelveDays.Plan("plannedAt") = ##class(TwelveDays.Weather.Ingest).LocalNow()
         lock -@..#LOCK
     } catch ex {
         trollback:$tlevel

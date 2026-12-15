@@ -12,7 +12,7 @@ export interface PlanOrder {
 export interface Receipt {
   receiptId: string; supplier: string; parts: string; expected: string; overdue: boolean; worstSlipDays: number; neededBy: string; ordersAtRisk: number;
 }
-export interface Plan { asOf: string; christmasEve: string; summary: PlanSummary; days: PlanDay[]; orders: PlanOrder[]; receipts: Receipt[] }
+export interface Plan { asOf: string; christmasEve: string; plannedAt?: string | null; summary: PlanSummary; days: PlanDay[]; orders: PlanOrder[]; receipts: Receipt[] }
 export interface Issue {
   uid: string; status: string; urgency: number; impactedObjectType: string; impactedObjectId: string; description: string; resolutionNote?: string;
 }

@@ -60,6 +60,7 @@ ClassMethod Build(outcome As %String = "", customer As %String = "") As %String 
     return json.dumps({
         "asOf": iris.cls("TwelveDays.Util.Dates")._GetParameter("ASOF"),
         "christmasEve": iris.cls("TwelveDays.Plan.Packing")._GetParameter("CHRISTMASEVE"),
+        "plannedAt": iris.gref("^TwelveDays.Plan")["plannedAt"],
         "summary": summary, "days": days, "orders": orders, "receipts": receipts, "decisions": decisions,
     })
 }

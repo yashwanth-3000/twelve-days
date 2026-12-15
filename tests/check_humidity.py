@@ -151,6 +151,15 @@ for _ in range(30):
     if again["receivedAt"] != received:
         break
 check("refresh received the weather again", again["receivedAt"] != received, True)
+
+# The production plans again after storing the weather (zones, cubes, plan, Issues). Waiting for that
+# plan leaves nothing running behind this check, so the next check plans from settled data.
+for _ in range(300):
+    status, plan = call("GET", "/api/twelvedays/v1/plan")
+    if status == 200 and (plan.get("plannedAt") or "") >= again["receivedAt"]:
+        break
+    time.sleep(1)
+check("the plan was made again after the new weather", (plan.get("plannedAt") or "") >= again["receivedAt"], True)
 time.sleep(2)
 status, issues = call("GET", "/api/SC/scdata/v1/issues")
 items = issues if isinstance(issues, list) else issues.get("items", issues.get("data", []))
