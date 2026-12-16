@@ -302,7 +302,9 @@ check("ship-early Issues, one per order", sorted(u for u in plan_issues if u.sta
       sorted(f"PLAN-EARLY-{o}" for o, w in want.items() if w["outcome"] == "ShipEarly"))
 check("decision descriptions fit SCO's 128 characters", [u for u, i in plan_issues.items() if len(i["description"]) >= 128], [])
 status, again = call("POST", "/api/twelvedays/v1/plan/refresh")
-check("planning again changes no Issue", {k: v for k, v in again["issues"].items() if v}, {})
+# Nothing raised, changed, reopened or closed. A plan may still ask SCO again for an analysis it
+# refused while the last one was finishing ("analysed", "analysis busy"): that pricing is still due.
+check("planning again changes no Issue", {k: v for k, v in again["issues"].items() if v and k not in ("analysed", "analysis busy")}, {})
 early = sorted(u for u in plan_issues if u.startswith("PLAN-EARLY-"))[0]
 # A decision waits for Sam's answer (SCO issue analysis + workflow, see check_decisions.py): it is closed
 # by picking how it ended. "Customer keeps the date" changes nothing in SCO, so the plan stays as it is.

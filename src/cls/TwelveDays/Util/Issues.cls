@@ -96,18 +96,20 @@ ClassMethod Sync(prefix As %String, wanted As %String, closeNote As %String, pro
     # carried out a decision, or the one the previous sync queued seconds ago). That Issue is asked again in
     # the background once the run is done, so its options are never left priced on an older result.
     summary["analysis busy"] = []
-    busy = []
+    busy = {}
     for uid in rerun if process else []:
         resp = json.loads(sco.CallJSON("POST", "scbi", f"/runissueanalysis/{uid}", json.dumps({"processName": process})))
-        if inputs.get(uid):
-            priced["inputs", uid] = inputs[uid]
         if int(resp["status"]) in (200, 201):
+            # Recorded only once SCO takes the run: a refused one is asked for again (below, and by the
+            # next sync), so the options never keep the prices of figures that have since changed.
+            if inputs.get(uid):
+                priced["inputs", uid] = inputs[uid]
             summary["analysed"].append(uid)
         elif any(t in json.dumps(resp.get("body")) for t in ("still running", "already closed")):
             # Still finishing its last run, or answered and closed in the meantime.
             summary["analysis busy"].append(uid)
             if "still running" in json.dumps(resp.get("body")):
-                busy.append(uid)
+                busy[uid] = inputs.get(uid) or ""
         else:
             raise RuntimeError(f"SCO refused POST /runissueanalysis/{uid}: {resp}")
     if busy:
@@ -126,15 +128,18 @@ ClassMethod Sync(prefix As %String, wanted As %String, closeNote As %String, pro
 }
 
 /// Asks SCO again, in a background job, to analyse Issues whose analysis it refused because the last
-/// run was still finishing.
+/// run was still finishing. <var>uids</var> is a JSON object: uid to the fingerprint of what the run prices.
 ClassMethod QueueRetry(uids As %String, process As %String)
 {
     job ..Retry(uids, process)
 }
 
-/// Every 3 seconds, for up to 4 minutes, asks SCO to analyse each Issue in <var>uids</var> again. An
-/// Issue drops out once SCO takes the run, once it is closed, or once a newer run than the one that
-/// was finishing has started (someone else already asked).
+/// Every 3 seconds, for up to 15 minutes, asks SCO to analyse each Issue in <var>uids</var> again: each
+/// run waits for the Issue's last one to reach its workflow task, and SCO starts one run every few
+/// seconds, so after a review that changed many Issues the last ones wait a while. An Issue drops out
+/// once SCO takes the run, once a newer run than the one that was finishing has started (it reads the
+/// figures when it runs, so it prices the new ones), or once it is closed. The fingerprint of what was
+/// priced is recorded only in the first two cases; if SCO never takes it, the next sync asks again.
 ClassMethod Retry(uids As %String, process As %String) [ Language = python ]
 {
     import iris, json, time
@@ -148,16 +153,21 @@ ClassMethod Retry(uids As %String, process As %String) [ Language = python ]
             return aid
         return None
 
-    pending = {uid: latest(uid) for uid in json.loads(uids)}
-    for _ in range(80):
+    priced = iris.gref("^TwelveDays.Issues")
+    fingerprint = json.loads(uids)
+    pending = {uid: latest(uid) for uid in fingerprint}
+    for _ in range(300):
         time.sleep(3)
         for uid, seen in list(pending.items()):
-            if latest(uid) != seen:
-                del pending[uid]
-                continue
-            resp = json.loads(sco.CallJSON("POST", "scbi", f"/runissueanalysis/{uid}", json.dumps({"processName": process})))
-            if int(resp["status"]) in (200, 201) or "still running" not in json.dumps(resp.get("body")):
-                del pending[uid]
+            taken = latest(uid) != seen
+            if not taken:
+                resp = json.loads(sco.CallJSON("POST", "scbi", f"/runissueanalysis/{uid}", json.dumps({"processName": process})))
+                taken = int(resp["status"]) in (200, 201)
+                if not taken and "still running" in json.dumps(resp.get("body")):
+                    continue
+            if taken and fingerprint[uid]:
+                priced["inputs", uid] = fingerprint[uid]
+            del pending[uid]
         if not pending:
             return
     iris.cls("%SYS.System").WriteToConsoleLog(f"TwelveDays: SCO did not take a new analysis of {', '.join(pending)}")
