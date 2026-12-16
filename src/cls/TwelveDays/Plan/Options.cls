@@ -171,7 +171,19 @@ ClassMethod Fill(context As SC.Core.BP.IssueContext, Output case As %DynamicObje
         set a.recommendation = "Nothing to decide."
         return 0
     }
-    set case = {}.%FromJSON(..Analyse($select($isobject(issue): issue.uid, 1: context.issueId)))
+    // A re-plan rewrites the plan's tables row by row: wait for one running now to finish, as the pages do,
+    // so the options are never priced from a half-written plan. A run that times out fails, and the next
+    // re-plan asks SCO for a new one.
+    if '##class(TwelveDays.Plan.Packing).BeginRead(120) {
+        throw ##class(%Exception.General).%New("Busy", , , "the packing plan did not finish within two minutes")
+    }
+    try {
+        set case = {}.%FromJSON(..Analyse($select($isobject(issue): issue.uid, 1: context.issueId)))
+    } catch ex {
+        do ##class(TwelveDays.Plan.Packing).EndRead()
+        throw ex
+    }
+    do ##class(TwelveDays.Plan.Packing).EndRead()
     if case.nothing {
         set a.rootCauseAnalysis = "The latest packing plan no longer calls for this."
         set a.recommendation = "Nothing to decide."
