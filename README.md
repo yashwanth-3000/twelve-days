@@ -11,6 +11,8 @@
 are corrected, and it puts those decisions into SCO as Issues. SCO's own issue analysis prices how each
 one can end, and Sam's answer is written back to SCO's sales orders, shipments and purchase orders. A weather forecast (a recorded storm week
 by default, or live from Open-Meteo) becomes a humidity risk per warehouse zone, also as SCO Issues.
+Ship notices travel as OASIS UBL 2.1 documents through SCO's production: each store gets one for every
+order the plan sends out, with the lots in it, and a supplier's notice updates SCO's shipment and the plan.
 One `docker compose up -d --build` installs it all.
 
 CrunchCo ships holiday gift baskets to 10 store customers. Twelve Days reads its orders, inventory lots,
@@ -56,6 +58,27 @@ What it does that SCO alone does not:
 | **Warehouse humidity by zone** | **IRIS BI dashboard** |
 | ![Humidity view: forecast humidity per zone over four days, and the lots above their limit in each zone](docs/images/humidity.png) | ![IRIS BI dashboard Holiday Rush: Christmas orders by customer, supplier on-time, due state, zone humidity, expiry, revenue](docs/images/dashboard.png) |
 
+## Architecture
+
+<p align="center"><img src="docs/images/architecture.svg" alt="Twelve Days architecture: the desk website calls the REST API; the packing plan reads SCO's orders and lots; Issue sync raises SCO Issues from the plan's decisions and the humidity check's damp zones; SCO's issue analysis prices the decision options and asks Sam through a Workflow task; the chosen option writes back to SCO" width="820"></p>
+
+Twelve Days runs inside SCO's own IRIS instance, in its SC namespace. It reads SCO's data with SQL,
+writes through SCO's own API, and adds its hosts to SCO's production. Blue arrows are calls into
+SCO, red is SCO's analysis and Workflow round trip, dashed green is Sam's answer, grey is a read.
+
+| Part | What happens | SCO and IRIS features used |
+|---|---|---|
+| Desk website | The plan, decisions, lots, humidity and print pages | IRIS web application |
+| REST API | `/api/twelvedays/v1`: reads the plan, plans again, answers a decision | `%CSP.REST` |
+| Packing plan | Simulates packing day by day from SCO's orders, lots, purchase orders and shipments, and finds the orders to pack early and re-promise | Embedded Python, SQL on `SC_Data` |
+| Humidity check | Every hour, gets the forecast and works out the humidity in each warehouse zone and the lots at risk | Business service, process and operation in SCO's production |
+| Issue sync | Raises, updates and closes SCO Issues so they match the latest plan, and asks SCO to analyse them | SCO Data API and issue actions, called in process |
+| Decision options | Prices how each decision can end, then carries out the one Sam chose | BPL run by SCO's issue analysis, action scenarios |
+| Workflow task | Waits for Sam's answer, from the Decisions page or the Workflow inbox | Interoperability Workflow, `completeissueworkflow` |
+| KPIs and BI cubes | Eight Business KPIs and six cubes behind the dashboard *Holiday Rush* | SCO KPI API, IRIS BI |
+| Forecast | A recorded storm week by default, or live from Open-Meteo | HTTP operation |
+| Ship notices | OASIS UBL 2.1 DespatchAdvice documents: out to the stores from the plan, in from suppliers into SCO's shipments | Business services (file adapter and in process) and operations (file adapter) in SCO's production, SCO Data API |
+
 ## Quick start
 
 You need:
@@ -80,8 +103,9 @@ does the rest in this order:
 1. Fetches the contest dataset at a pinned commit and checks each file's checksum.
 2. Loads the dataset into SCO.
 3. Compiles the code and builds the plan, the cubes, the Business KPIs and the dashboard.
-4. Adds the weather feed and the decision analysis process with its Workflow operation *Twelve Days
-   Planner* to SCO's production, and has SCO's *Queue Issue Analysis* look for work every 5 seconds.
+4. Adds the weather feed, the decision analysis process with its Workflow operation *Twelve Days
+   Planner*, and the UBL ship notice services and operations (with their in and out folders) to SCO's
+   production, and has SCO's *Queue Issue Analysis* look for work every 5 seconds.
 
 When `docker compose ps` shows `twelve-days-sco` as healthy, open:
 
@@ -92,6 +116,7 @@ When `docker compose ps` shows `twelve-days-sco` as healthy, open:
 | Plan API | http://localhost:52773/api/twelvedays/v1/plan |
 | Printable plan (PDF) | http://localhost:52773/api/twelvedays/v1/plan/sheet |
 | SCO Issues (the plan's `PLAN-*` and the humidity `HUMIDITY-*`) | http://localhost:52773/api/SC/scdata/v1/issues |
+| UBL ship notices, sent and received | http://localhost:52773/api/twelvedays/v1/ubl |
 
 Ports 52773 and 1972 can be changed with `WEB_PORT=... SUPERSERVER_PORT=... docker compose up -d`.
 
@@ -110,7 +135,7 @@ Ports 52773 and 1972 can be changed with `WEB_PORT=... SUPERSERVER_PORT=... dock
 
 Every number above is checked against an independent recomputation from the raw CSV files. That
 recomputation reads the files directly, not SCO's tables. With the stack running (Python 3.9+,
-standard library only):
+standard library only, except `check_ubl.py`):
 
 ```bash
 sh docker/fetch-dataset.sh ./dataset
@@ -121,6 +146,8 @@ python3 tests/check_plan.py dataset
 python3 tests/check_web.py
 python3 tests/check_bi_views.py dataset
 python3 tests/check_decisions.py
+pip install -r tests/requirements.txt   # xmlschema, for check_ubl.py only
+python3 tests/check_ubl.py dataset
 ```
 
 The checks write to SCO, as a user would: they plan again, refresh the forecast, answer three
@@ -130,13 +157,17 @@ another address, give it after the dataset folder (`python3 tests/check_plan.py 
 `check_web.py` and `check_decisions.py` take it as their only argument). `check_decisions.py` reads
 each decision's priced options from SCO's own Issue API and works them out again from the plan. It
 then answers a pack-early decision and a re-promise, reads the changed sales orders back from SCO,
-undoes both answers and checks that every date is back.
+undoes both answers and checks that every date is back. `check_ubl.py` validates the ship notices
+against the official OASIS UBL 2.1 schemas. It downloads them once from docs.oasis-open.org, checks
+them against a pinned checksum and keeps them outside the repository, in `~/.cache/twelve-days`
+(`UBL_CACHE` sets another folder). Then it sends the sample supplier notice and a notice for a new
+shipment, sends nine bad documents, and undoes both notices.
 
 Every push runs the same steps on GitHub Actions (`.github/workflows/checks.yml`). It builds the web
 pages, installs the app with `docker compose up` on SCO's community image, and runs every check above.
 
 Each script prints one `PASS`/`FAIL` line per check and ends with `All checks passed`. The
-checks cover: lots 30, humidity 32, KPIs 78, plan 48, web pages 66, BI views 26, decisions 126.
+checks cover: lots 30, humidity 32, KPIs 78, plan 48, web pages 71, BI views 26, decisions 126, UBL ship notices 130.
 
 ### Or install with IPM
 
@@ -156,7 +187,8 @@ do ##class(TwelveDays.Setup.Package).Wait()
 ```
 
 From a clone, use `zpm "load /path/to/twelve-days"` in place of `zpm "install twelve-days"`; the
-path is one the instance can read, for example a folder copied into the container with `docker cp`.
+path is one the instance can read, for example a folder copied into the container with `docker cp`
+or mounted with `-v /path/to/twelve-days:/path/to/twelve-days:ro`.
 IPM compiles the classes and copies the files. Then a setup process does what the Docker build
 does:
 
@@ -164,20 +196,25 @@ does:
 - fetches and checks the contest dataset;
 - loads it into SC, **replacing the SC data that is there**;
 - builds the plan, cubes, KPIs and dashboard;
-- adds the weather feed and the decision analysis process (with its Workflow operation and role) to
-  SCO's production.
+- adds the weather feed, the decision analysis process (with its Workflow operation and role) and the
+  UBL ship notice hosts to SCO's production, and makes their folders under the instance's `mgr`
+  directory (`twelvedays/ubl/in`, `in/done`, `out`).
 
 The setup runs in its own process because IPM keeps the locks of an install until the whole
 install ends. `Wait()` prints its log and ends with `Twelve Days: ready`. There is no replay
 container next to an IPM install, so the storm week is replayed from the package's own
 `weather-replay` folder.
 
-To verify: `zpm "list"` shows `twelve-days 1.0.0`, the web page opens at `/twelvedays/`,
+On a brand-new SCO container, sign in to the Management Portal once first: the image's `SuperUser`
+must change its password at the first login, and until then the REST API and the checks get `401`.
+The checks sign in as `SuperUser` / `SYS` unless `IRIS_USER` and `IRIS_PASSWORD` say otherwise.
+
+To verify: `zpm "list"` shows `twelve-days 1.1.0`, the web page opens at `/twelvedays/`,
 and the checks above pass when given the instance's address, for example
 `python3 tests/check_plan.py dataset http://localhost:52773`.
 
 To remove it: `zpm "uninstall twelve-days"`. It takes out what the setup added to SCO (the weather
-items, the decision analysis process and the *Twelve Days Planner* Workflow operation and role in the
+and UBL items, the decision analysis process and the *Twelve Days Planner* Workflow operation and role in the
 production, the web applications and roles, the demo login and its reset task, the KPI definitions, the
 dashboard, pivots and colour lists, the cube data, the plan's own tables) and puts SCO's *Queue Issue
 Analysis* interval back. It keeps the SCO Issues the plan raised and SCO's tables, including any dates
@@ -200,13 +237,15 @@ The init method makes the container safe to put online:
 - SuperUser, _SYSTEM and Admin lose the image's default password.
 - The `demo` login reads SCO through SCO's read-only API role (`SC_SC_API_RO`) and the IRIS BI
   dashboard. It changes nothing in SCO except through the Twelve Days API: answer a decision or
-  undo the answer, close a humidity alert, plan again, refresh the forecast. It cannot delete or edit SCO's data, Issues or KPI definitions,
+  undo the answer, close a humidity alert, plan again, refresh the forecast, send a supplier ship notice or undo it. It cannot delete or edit SCO's data, Issues or KPI definitions,
   and of the Management Portal it opens only the dashboards. The sign-in card shows this login,
   with a button that fills it in.
 - The storm week is replayed in process, since there is no replay container next to it, and the
   first forecast and plan run as soon as the container starts.
 - Every 30 minutes the answers given more than 30 minutes earlier are undone: their dates are put
-  back and the decisions opened again, so the next visitor starts from the same morning.
+  back and the decisions opened again. What supplier ship notices changed in SCO more than 30 minutes
+  earlier is put back too, and the shipments and lines they created are deleted. The next visitor
+  starts from the same morning.
 
 ## Try it: a morning at the warehouse
 
@@ -214,7 +253,8 @@ The init method makes the container safe to put online:
 2. The day sheet under the chart opens on Fri 11 Dec (click any bar for another day). Its **Receive**, **Pick** and **Pack** tabs show the inbound to receive, the lots to pick zone by zone (first expiring first, never one with 21 days or less to go), and the orders to pack.
 3. Open **Decisions**. These are the plan's Issues in SCO, each with the options SCO's issue analysis priced: what misses Christmas, and the days left to act. Pick how a call ended, add a note and record it. SCO's process writes the new date to the sales order and closes the Issue, and the plan runs again. **What changed in SCO** lists every date it wrote. **Undo** puts them back and opens the decision again.
 4. Open **Humidity**. The recorded storm week pushes the receiving dock to 100%. The zones show which lots will get damp and when. Each damp zone is an SCO Issue.
-5. Open **Print**. Pick the plan's sections and any of the IRIS BI dashboard's widgets, put them in order, then open the PDF for the warehouse floor.
+5. Open **Notices**. Press **Send the sample supplier notice**: a UBL ship notice from Ribbon & Box Packaging says its shipment, due Thu 10 Dec, arrives Wed 16 Dec. SCO's shipment moves, the plan is made again, and the page shows what changed in SCO and which days the plan now packs from that delivery. **Undo** puts it back. Below are the ship notices sent to the stores; **XML** shows each one. On the plan's day sheet, **Ship notice** opens the one for that order.
+6. Open **Print**. Pick the plan's sections and any of the IRIS BI dashboard's widgets, put them in order, then open the PDF for the warehouse floor.
 
 ## The four contest tasks
 
@@ -294,23 +334,77 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
 | `POST /api/twelvedays/v1/decisions/{HUMIDITY-…}/close` | closes a humidity alert in SCO with a note (`{"comment": "..."}`). A `PLAN-*` decision answers `409`: it is closed by answering it |
 | `GET /api/twelvedays/v1/kpi/{name}?expandDimension=` | one of the app's Business KPIs: its definition and values, from SCO's KPI API |
 
+## Ship notices: OASIS UBL 2.1 in and out
+
+Stores and suppliers speak to the warehouse in OASIS UBL 2.1, the open standard for business documents.
+Twelve Days uses its advance ship notice, the **DespatchAdvice**, both ways. Every document goes through
+SCO's production, so each one shows in Visual Trace. Each is kept in `TwelveDays.Data.UBLMessage`
+(direction, type, id, party, order, status, note, the XML). The documents use the UBL 2.1 namespaces,
+`UBLVersionID` 2.1 and the schema's element order, and `check_ubl.py` validates them against OASIS's
+own XSDs.
+
+**Out: the warehouse tells a store what is coming** (`TwelveDays.UBL.Outbound`).
+
+- The despatching party is the CrunchCo warehouse, the receiving party is the store, and the order
+  reference is the SCO sales order.
+- Each order line is a despatch line with its baskets (`DeliveredQuantity`), the order line it
+  fills, and the basket (name and item id).
+- Each part in the basket is an `ItemInstance` with the lot it is picked from: its lot number and
+  expiry date. The lots come from the plan's first-expiring-first picks.
+- The shipment gives the planned despatch day and the day the order is on the shelf.
+- After every plan, the notices for the orders despatched on its first day go to
+  `TwelveDays.UBL.StoreNoticeOperation`, which writes each one to the out folder. That is 113 orders
+  on Fri 11 Dec. A notice is sent again only when its content changed.
+
+**In: a supplier tells the warehouse what is coming** (`TwelveDays.UBL.Inbound`).
+
+- A DespatchAdvice dropped in the in folder (`TwelveDays.UBL.FileService`) or posted to
+  `POST /api/twelvedays/v1/ubl` goes to the same operation, `TwelveDays.UBL.SupplierNoticeOperation`.
+- The notice is checked against SCO first: the supplier, the warehouse, the open purchase order and
+  its lines, the part on each line, and that no line ships more than is left on the order. A notice
+  that fails is kept as rejected, with the reason, and the API answers 400.
+- Otherwise it creates the SCO supply shipment and its lines, or updates the shipment it names (its
+  `estimatedTimeOfArrival` and quantities), through SCO's data API. The plan is then made again.
+  The answer says what changed in SCO and in the plan: the days the plan packs from that delivery,
+  and every order whose pack or shelf day moved.
+- Every field changed and every object created is kept in `TwelveDays.Data.UBLChange`.
+  Undo (`POST /ubl/{id}/undo`) and the online demo's reset use it to put SCO back, and they delete
+  what a notice created.
+- The sample, [data/ubl/supplier-despatch-advice.xml](data/ubl/supplier-despatch-advice.xml), is made
+  up for this project for a real open purchase order in the contest data. Ribbon & Box Packaging says
+  shipment `190f9f52`, due Thu 10 Dec, left on Mon 14 Dec and arrives Wed 16 Dec. It also says the
+  peppermint bark still open on that order travels with it. Sent, it moves the shipment's arrival in
+  SCO and adds a shipment line for the bark. Before, the plan packed that delivery's 150 candy canes
+  from Fri 11 Dec to Sun 20 Dec and its 250 cookies from Tue 29 Dec. After, it takes them from stock
+  and other deliveries instead. No order moves: CrunchCo has enough of every part around those days,
+  so all 216 Christmas orders are still on the shelf in time. The page shows this part by part.
+
+| API | Returns |
+|---|---|
+| `GET /api/twelvedays/v1/ubl?direction=in\|out` | the ship notices received and sent, newest first, each with its status and what it did |
+| `GET /api/twelvedays/v1/ubl/{id}` | one notice's XML, as sent or received |
+| `GET /api/twelvedays/v1/ubl/despatch-advice/{order}` | the DespatchAdvice for any planned sales order, built from the plan as it stands |
+| `POST /api/twelvedays/v1/ubl` | a supplier's DespatchAdvice as the body (`application/xml`); `200` with what changed in SCO and the plan, `400` with the reason when it is rejected |
+| `POST /api/twelvedays/v1/ubl/{id}/undo` | puts back what the notice changed in SCO and plans again |
+| `GET /api/twelvedays/v1/ubl/sample` | the bundled sample supplier notice |
+
 ## Bonus points
 
 | Bonus Title | Proof | Added |
 |---|---|---|
-| Complete the Survey | | |
+| Complete the Survey | Submitted on 16 Dec 2026. | + |
 | Build Your Own Dataset | `data/`: warehouse zones and their winter temperatures, a humidity limit per part, and the zone of every lot. Made up for this project and labelled as ours; see [data/README.md](data/README.md). Also `weather-replay/`: a recorded storm week (Open-Meteo archive for Harrisburg PA, 16-22 Dec 2025, CC BY 4.0). | + |
 | Docker Container Usage | One `docker compose up -d --build` from a clean clone. The dataset is fetched at a pinned commit and checksum-verified, not committed. | + |
 | IPM Package Deployment | `module.xml`: `zpm "install twelve-days"` installs the whole application into SCO's SC namespace: classes, web page, REST API, cubes, KPIs, dashboard, production hosts and the dataset. Tested on a fresh SCO 1.7.3 container with IPM 0.10.11, where every check passes. | + |
-| Online Demo | | |
-| Embedded Python | The packing planner, humidity physics, Issue sync, the decision options and their write-back, and the PDF are all `[Language = python]` methods running inside IRIS. | + |
+| Online Demo | [twelve-days.developer.iris-cloud.app/twelvedays/](https://twelve-days.developer.iris-cloud.app/twelvedays/) on InterSystems Developer Cloud, built from this repository's `main`. Sign in as `demo` / `holiday-rush`; visitors' answers are undone every 30 minutes. | + |
+| Embedded Python | The packing planner, humidity physics, Issue sync, the decision options and their write-back, the UBL documents and the PDF are all `[Language = python]` methods running inside IRIS. | + |
 | Business Intelligence Visualization | IRIS BI: six cubes, eight SCO Business KPIs and the dashboard *Holiday Rush*. Tableau: eight SQL views in the schema `TwelveDays_BI` (supplier shipments, the orders that wait on each inbound, the plan, the chase list, decisions, lots, zone humidity, packing days), read live over JDBC with the driver inside the SCO image, and the Tableau workbook [bi/twelve-days.twb](bi/twelve-days.twb): pick a supplier, see its late shipments and the Christmas orders that wait on it, decide whom to call ([bi/README.md](bi/README.md)). | + |
-| Implement InterSystems Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282), PDF reports for IRIS BI: put dashboard widgets in a list, then print that view as a PDF. The Print view lists the widgets of the IRIS BI dashboard *Holiday Rush* next to the plan's own sections; the reader picks and orders them, and IRIS runs each widget's pivot and draws its numbers and bars into one PDF (fpdf2, inside IRIS). `GET /api/twelvedays/v1/plan/sheet?sections=widget:supplierOnTime,widget:christmasPlan` prints two widgets. | + |
+| Implement InterSystems Community Idea | [DP-I-165](https://ideas.intersystems.com/ideas/DP-I-165), OASIS UBL integration example. Standard UBL 2.1 DespatchAdvice documents flow in and out through SCO's Interoperability production and read and change SCO's data. Out: every store gets an advance ship notice for each order the plan despatches, with each basket's lots and expiry dates and the day it is on the shelf (a file operation). In: a supplier's notice, from a watched folder or `POST /api/twelvedays/v1/ubl`, creates or updates SCO's supply shipment and its lines and plans again. Sam sees a late delivery in the plan as soon as the supplier says so, without retyping it, and Undo puts it back. Every document is checked against the official OASIS UBL 2.1 schemas by `tests/check_ubl.py`. Try it on the **Notices** page: *Send the sample supplier notice*. See [Ship notices](#ship-notices-oasis-ubl-21-in-and-out). | + |
 | Find a bug in Supply Chain Orchestrator (first) | [sco-bug-reports#77](https://github.com/intersystems-community/sco-bug-reports/issues/77): issue analysis fails for an Issue whose uid is longer than 50 characters. `SC.Data.Issue.uid` allows 256, but `issueId` in `RunIssueAnalysisRequest`, `IssueAnalysisRequest` and `IssueContext` holds 50, so `runissueanalysis` answers 201 and the run then fails. Found when the plan's pack-early Issues (`PLAN-SHIPEARLY-` and an order's UUID, 51 characters) could not be analysed; they are now `PLAN-EARLY-`. | + |
 | Find a bug in Supply Chain Orchestrator (second) | [sco-bug-reports#79](https://github.com/intersystems-community/sco-bug-reports/issues/79): the Data API reopens a closed Issue with PATCH or PUT, although `closeissue` says a closed Issue allows no further update; after PATCH the open Issue still carries the close's `resolutionType` and `resolutionNote`, after PUT they are gone. Found while keeping the plan's Issues in step: the sync reopens only Issues it closed itself, never one a person closed. | + |
 | First Article on Developer Community | | |
 | Second Article On DC | | |
-| Video | | |
+| Video | [Twelve Days: a Christmas packing plan on InterSystems Supply Chain Orchestrator](https://youtu.be/hdwEjMXwtAQ) (4:38): Sam's Monday morning, from the packing plan to the decision recorded in SCO and undone again. | + |
 
 ## Project layout
 
@@ -322,14 +416,15 @@ src/cls/TwelveDays/   ObjectScript and Embedded Python classes
   Lots/  Humidity/    next-lot picker; zone humidity and Issues
   Orders/             where each sales order stands (due, late for Christmas)
   Weather/            production hosts: poll service, forecast operation, process
+  UBL/                OASIS UBL 2.1 ship notices: build and read them, the services and operations that carry them
   Cube/               IRIS BI cubes behind the Business KPIs
   BI/                 SQL views for Tableau (schema TwelveDays_BI)
-  Data/               the plan's own tables, zones, humidity limits, weather hours, and the record of every date an answer changed
+  Data/               the plan's own tables, zones, humidity limits, weather hours, the record of every date an answer changed, and the UBL notices with what each changed
   Web/                serves the built web pages at /twelvedays/
   Util/               SCO API calls in process, dates, name lookups
   Setup/              installer (Docker build and IPM), web apps, online demo, uninstall
 kpi/  dfi/            Business KPI definitions; IRIS BI pivots and dashboard
-data/                 our own dataset (see data/README.md)
+data/                 our own dataset (see data/README.md), and a sample supplier ship notice in data/ubl
 tools/                the script that made data/lot-zones.csv
 Dockerfile  docker/   the image: dataset fetch with checksums, Python wheels, install script
 docker-compose.yml    SCO and the weather replay service
@@ -339,13 +434,14 @@ web/                  the web pages, built and ready to serve (IRIS serves them;
 site/                 their Next.js source: cd site && npm install && npm run build writes web/
 bi/                   the Tableau workbook and how to connect it
 docs/images/          the logo and the screenshots in this README
-tests/                checks against the raw CSV files
+tests/                checks against the raw CSV files and the OASIS UBL 2.1 schemas
 ```
 
 ## Known limits
 
 - The planner works at day level with one warehouse (LOC-WARE-001), which is the only one in the data.
-- Inbound receipts carry no lot or expiry date in the data, so inbound stock is treated as fresh.
+- Inbound receipts carry no lot or expiry date in the data, so inbound stock is treated as fresh. A supplier's UBL notice can carry lots and expiry dates; they are kept with the notice, but SCO's shipment lines have no field for them, so the plan still treats that stock as fresh.
+- One supplier notice covers one purchase order. Ship notices to the stores are written to a folder; sending them on (AS2, Peppol) is left to the store's own channel.
 - SCO 1.7.3 does not evaluate Business KPI thresholds. The web page applies each KPI's own watching and warning thresholds when it shows a status.
 
 ## License

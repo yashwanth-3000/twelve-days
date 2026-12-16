@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1542" width="1600" height="1542" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<defs>
+<filter id="sh" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="2" dy="2.5" stdDeviation="0.6" flood-color="#000" flood-opacity="0.18"/></filter>
+<marker id="a-plain" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#1f1f1f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="a-red" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#e03131" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="a-orange" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#f59f00" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="a-green" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#2f9e44" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="a-gray" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="a-blue" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M1 1 L11 6 L1 11" fill="none" stroke="#1c7ed6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="1600" height="1542" fill="#ffffff"/>
+<rect x="792" y="30" width="778" height="178" rx="10" fill="#f5f8fd" stroke="#2f6fd6" stroke-width="1.3" filter="url(#sh)"/>
+<rect x="804" y="42" width="130.44" height="34" rx="3" fill="#ffffff" fill-opacity="0.7" stroke="#2f6fd6" stroke-opacity="0.55"/>
+<g transform="translate(811,49) scale(0.8333333333333334)" fill="none" stroke="#333" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></g>
+<text x="838" y="65.5" font-size="19" fill="#333" letter-spacing="0.3">BROWSER</text>
+<rect x="68" y="338" width="1083.7333333333333" height="526" rx="10" fill="#fbf6fc" stroke="#c43fd6" stroke-width="1.3" filter="url(#sh)"/>
+<rect x="80" y="350" width="182.12" height="34" rx="3" fill="#ffffff" fill-opacity="0.7" stroke="#c43fd6" stroke-opacity="0.55"/>
+<g transform="translate(87,357) scale(0.8333333333333334)" fill="none" stroke="#333" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></g>
+<text x="114" y="373.5" font-size="19" fill="#333" letter-spacing="0.3">TWELVE DAYS</text>
+<rect x="779" y="1026" width="791" height="486" rx="10" fill="#f4fbf5" stroke="#3a9a4f" stroke-width="1.3" filter="url(#sh)"/>
+<rect x="791" y="1038" width="363" height="34" rx="3" fill="#ffffff" fill-opacity="0.7" stroke="#3a9a4f" stroke-opacity="0.55"/>
+<g transform="translate(798,1045) scale(0.8333333333333334)" fill="none" stroke="#333" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g>
+<text x="825" y="1061.5" font-size="19" fill="#333" letter-spacing="0.3">SUPPLY CHAIN ORCHESTRATOR</text>
+<rect x="30" y="1026" width="528" height="178" rx="10" fill="#f8f9fa" stroke="#9aa3ad" stroke-width="1.3" filter="url(#sh)"/>
+<rect x="42" y="1038" width="130.44" height="34" rx="3" fill="#ffffff" fill-opacity="0.7" stroke="#9aa3ad" stroke-opacity="0.55"/>
+<g transform="translate(49,1045) scale(0.8333333333333334)" fill="none" stroke="#333" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></g>
+<text x="76" y="1061.5" font-size="19" fill="#333" letter-spacing="0.3">OUTSIDE</text>
+<path d="M931,184 L931,227 Q931,235 923,235 L378,235 Q370,235 370.0272107269503,242.99995372338734 L370.30612260638304,325.0000462766127 Q370.3333333333333,333 370.3333333333333,341 L370.3333333333333,402" fill="none" stroke="#1f1f1f" stroke-width="2"  marker-end="url(#a-plain)" />
+<path d="M408.66666666666663,492 L408.66666666666663,497 Q408.66666666666663,502 413.66666666666663,502 L633.66,502 Q641.66,502 641.66,510 L641.66,556" fill="none" stroke="#1f1f1f" stroke-width="2"  marker-end="url(#a-plain)" />
+<path d="M584.16,646 L584.16,702 Q584.16,710 576.16,710 L545.0666666666667,710 Q540.0666666666667,710 540.0666666666667,715 L540.0666666666667,720" fill="none" stroke="#1f1f1f" stroke-width="2"  marker-end="url(#a-plain)" />
+<path d="M245.33333333333334,646 L245.33333333333334,651 Q245.33333333333334,656 250.33333333333334,656 L455.4,656 Q463.4,656 463.4,664 L463.40000000000003,720" fill="none" stroke="#1f1f1f" stroke-width="2"  marker-end="url(#a-plain)" />
+<path d="M501.73333333333335,810 L501.73333333333335,815 Q501.73333333333335,820 506.73333333333335,820 L725.4,820 Q733.4,820 733.3346960534063,827.9997334577197 L733.0653039465936,861.0002665422803 Q733,869 733,877 L733,981 Q733,989 741,989 L921,989 Q929,989 929,997 L929,1090" fill="none" stroke="#1c7ed6" stroke-width="2"  marker-end="url(#a-blue)" />
+<path d="M699.16,646 L699.16,651 Q699.16,656 704.16,656 L1118.7333333333333,656 Q1126.7333333333333,656 1126.7433489749365,663.9999937304302 L1126.989984358397,861.0000062695698 Q1127,869 1127,877 L1127,883 Q1127,891 1135,891 L1323,891 Q1331,891 1331,899 L1331,981 Q1331,989 1323,989 L1246,989 Q1238,989 1237.8750152559955,996.9990236162776 L1237.6249847440045,1013.0009763837224 Q1237.5,1021 1237.5,1029 L1237.5,1090" fill="none" stroke="#868e96" stroke-width="2"   marker-start="url(#a-gray)"/>
+<path d="M929,1180 L929,1244" fill="none" stroke="#1f1f1f" stroke-width="2"  marker-end="url(#a-plain)" />
+<path d="M963.4,810 L963.0542360417026,861.0001838488763 Q963,869 963,877 L963,883 Q963,891 955,891 L909,891 Q901,891 901,899 L901,971 Q901,979 909,979 L1046,979 Q1054,979 1054,987 L1054,1226 Q1054,1234 1046,1234 L1010.6666666666667,1234 Q1005.6666666666667,1234 1005.6666666666667,1239 L1005.6666666666667,1244" fill="none" stroke="#e03131" stroke-width="2"   marker-start="url(#a-red)"/>
+<path d="M967.3333333333333,1334 L967.3333333333333,1398" fill="none" stroke="#e03131" stroke-width="2"  marker-end="url(#a-red)" />
+<path d="M1181,184 L1181,227 Q1181,235 1189,235 L1346,235 Q1354,235 1354,243 L1354,991 Q1354,999 1346,999 L1313,999 Q1305,999 1305,1007 L1305,1380 Q1305,1388 1297,1388 L1029.8333333333333,1388 Q1024.8333333333333,1388 1024.8333333333333,1393 L1024.8333333333333,1398" fill="none" stroke="#2f9e44" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a-green)" />
+<path d="M332,492 L332,822 Q332,830 340,830 L715.4,830 Q723.4,830 723.3179530332575,837.999579257389 L723.0820469667425,861.000420742611 Q723,869 723,877 L723,893 Q723,901 715,901 L574,901 Q566,901 566,909 L566,991 Q566,999 574,999 L795,999 Q803,999 803,1007 L803,1380 Q803,1388 811,1388 L904.8333333333334,1388 Q909.8333333333334,1388 909.8333333333334,1393 L909.8333333333334,1398" fill="none" stroke="#2f9e44" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a-green)" />
+<path d="M1040.0666666666666,810 L1040.009039542252,861.0000051070843 Q1040,869 1040,877 L1040,893 Q1040,901 1048,901 L1250,901 Q1258,901 1258,909 L1258,971 Q1258,979 1250,979 L1188,979 Q1180,979 1180,987 L1180,1090" fill="none" stroke="#1c7ed6" stroke-width="2"  marker-end="url(#a-blue)" />
+<path d="M168.66666666666669,646 L168.98804186687192,861.0000089373142 Q169,869 169,877 L169,1090" fill="none" stroke="#1f1f1f" stroke-width="2"  marker-end="url(#a-plain)" />
+<path d="M1431,184 L1431,1090" fill="none" stroke="#868e96" stroke-width="2"   marker-start="url(#a-gray)"/>
+<path d="M641.66,646 L641.66,658 Q641.66,666 649.66,666 L743.7333333333333,666 Q751.7333333333333,666 751.7333333333333,674 L751.7333333333333,720" fill="none" stroke="#1f1f1f" stroke-width="2"  marker-end="url(#a-plain)" />
+<path d="M713.4,810 L713.0542360417026,861.0001838488763 Q713,869 713,877 L713,883 Q713,891 705,891 L328,891 Q320,891 320,899 L320,971 Q320,979 328,979 L411,979 Q419,979 419,987 L419,1090" fill="none" stroke="#1f1f1f" stroke-width="2"  marker-end="url(#a-plain)" />
+<path d="M790.0666666666667,810 L790.0666666666667,815 Q790.0666666666667,820 795.0666666666667,820 L965.4,820 Q973.4,820 973.3346960534063,827.9997334577197 L973.0653039465936,861.0002665422803 Q973,869 973,877 L973,903 Q973,911 981,911 L1115,911 Q1123,911 1122.963636739288,918.9999173566525 L1122.536363260712,1013.0000826433475 Q1122.5,1021 1122.5,1029 L1122.5,1090" fill="none" stroke="#1c7ed6" stroke-width="2"  marker-end="url(#a-blue)" />
+<rect x="313" y="261" width="54.56" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="340.28" y="279" font-size="18" text-anchor="middle" fill="#1f1f1f">REST</text>
+<rect x="644.66" y="512" width="54.56" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.9399999999999" y="530" font-size="18" text-anchor="middle" fill="#1f1f1f">plan</text>
+<rect x="474.4" y="676" width="107.76" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="528.28" y="694" font-size="18" text-anchor="middle" fill="#1f1f1f">decisions</text>
+<rect x="343" y="676" width="118.4" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="402.2" y="694" font-size="18" text-anchor="middle" fill="#1f1f1f">damp zones</text>
+<rect x="580.9999999999999" y="933" width="150.32000000000002" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="656.1599999999999" y="951" font-size="18" text-anchor="middle" fill="#1f1f1f">raise, update</text>
+<rect x="1274" y="933" width="54.56" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1301.28" y="951" font-size="18" text-anchor="middle" fill="#1f1f1f">read</text>
+<rect x="840.52" y="1200" width="86.48" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="883.76" y="1218" font-size="18" text-anchor="middle" fill="#1f1f1f">analyse</text>
+<rect x="749" y="933" width="150.32000000000002" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="824.16" y="951" font-size="18" text-anchor="middle" fill="#1f1f1f">price options</text>
+<rect x="878.8533333333334" y="1354" width="86.48" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="922.0933333333334" y="1372" font-size="18" text-anchor="middle" fill="#1f1f1f">ask Sam</text>
+<rect x="1276" y="589" width="75.84" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1313.92" y="607" font-size="18" text-anchor="middle" fill="#1f1f1f">answer</text>
+<rect x="488" y="933" width="75.84" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="525.92" y="951" font-size="18" text-anchor="middle" fill="#1f1f1f">answer</text>
+<rect x="1138" y="933" width="118.4" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1197.2" y="951" font-size="18" text-anchor="middle" fill="#1f1f1f">write back</text>
+<rect x="91" y="933" width="75.84" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="128.92000000000002" y="951" font-size="18" text-anchor="middle" fill="#1f1f1f">hourly</text>
+<rect x="1434" y="589" width="118.4" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1493.2" y="607" font-size="18" text-anchor="middle" fill="#1f1f1f">dashboards</text>
+<rect x="610.0533333333333" y="676" width="139.68" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="679.8933333333333" y="694" font-size="18" text-anchor="middle" fill="#1f1f1f">ship notices</text>
+<rect x="323" y="933" width="150.32000000000002" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="398.16" y="951" font-size="18" text-anchor="middle" fill="#1f1f1f">OASIS UBL 2.1</text>
+<rect x="917" y="933" width="203.52" height="24" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1018.76" y="951" font-size="18" text-anchor="middle" fill="#1f1f1f">supplier shipments</text>
+<rect x="816" y="94" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="931" y="146" font-size="21" text-anchor="middle" fill="#1f1f1f">Desk website</text>
+<rect x="830" y="78" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(835,83) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></g>
+<rect x="1066" y="94" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1181" y="146" font-size="21" text-anchor="middle" fill="#1f1f1f">Workflow inbox</text>
+<rect x="1080" y="78" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(1085,83) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></g>
+<rect x="1316" y="94" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1431" y="146" font-size="21" text-anchor="middle" fill="#1f1f1f">IRIS BI dashboard</text>
+<rect x="1330" y="78" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(1335,83) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></g>
+<rect x="255.33333333333331" y="402" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="370.3333333333333" y="454" font-size="21" text-anchor="middle" fill="#1f1f1f">REST API</text>
+<rect x="269.3333333333333" y="386" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(274.3333333333333,391) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></g>
+<rect x="526.66" y="556" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="641.66" y="608" font-size="21" text-anchor="middle" fill="#1f1f1f">Packing plan</text>
+<rect x="540.66" y="540" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(545.66,545) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></g>
+<rect x="386.73333333333335" y="720" width="230" height="90" rx="6" fill="#c3f5cf" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="501.73333333333335" y="772" font-size="21" text-anchor="middle" fill="#1f1f1f">Issue sync</text>
+<rect x="400.73333333333335" y="704" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(405.73333333333335,709) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></g>
+<rect x="886.7333333333333" y="720" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1001.7333333333333" y="772" font-size="21" text-anchor="middle" fill="#1f1f1f">Decision options</text>
+<rect x="900.7333333333333" y="704" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(905.7333333333333,709) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></g>
+<rect x="92" y="556" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="207" y="608" font-size="21" text-anchor="middle" fill="#1f1f1f">Humidity check</text>
+<rect x="106" y="540" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(111,545) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z"/></g>
+<rect x="636.7333333333333" y="720" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="751.7333333333333" y="772" font-size="21" text-anchor="middle" fill="#1f1f1f">UBL documents</text>
+<rect x="650.7333333333333" y="704" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(655.7333333333333,709) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></g>
+<rect x="1065" y="1090" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1180" y="1128.5" font-size="21" text-anchor="middle" fill="#1f1f1f">Orders, lots,</text>
+<text x="1180" y="1155.5" font-size="21" text-anchor="middle" fill="#1f1f1f">shipments</text>
+<rect x="1079" y="1074" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(1084,1079) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></g>
+<rect x="814" y="1090" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="929" y="1142" font-size="21" text-anchor="middle" fill="#1f1f1f">Issues</text>
+<rect x="828" y="1074" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(833,1079) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></g>
+<rect x="852.3333333333334" y="1244" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="967.3333333333334" y="1296" font-size="21" text-anchor="middle" fill="#1f1f1f">Issue analysis</text>
+<rect x="866.3333333333334" y="1228" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(871.3333333333334,1233) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g>
+<rect x="852.3333333333334" y="1398" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="967.3333333333334" y="1450" font-size="21" text-anchor="middle" fill="#1f1f1f">Workflow task</text>
+<rect x="866.3333333333334" y="1382" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(871.3333333333334,1387) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></g>
+<rect x="1316" y="1090" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="1431" y="1142" font-size="21" text-anchor="middle" fill="#1f1f1f">KPIs and BI cubes</text>
+<rect x="1330" y="1074" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(1335,1079) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/></g>
+<rect x="54" y="1090" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="169" y="1142" font-size="21" text-anchor="middle" fill="#1f1f1f">Forecast</text>
+<rect x="68" y="1074" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(73,1079) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 14v6M8 14v6M12 16v6"/></g>
+<rect x="304" y="1090" width="230" height="90" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.8" filter="url(#sh)"/>
+<text x="419" y="1142" font-size="21" text-anchor="middle" fill="#1f1f1f">Stores, suppliers</text>
+<rect x="318" y="1074" width="32" height="32" rx="6" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>
+<g transform="translate(323,1079) scale(0.9166666666666666)" fill="none" stroke="#1f1f1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 9.38A1 1 0 0 0 17.52 9H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></g>
+</svg>
