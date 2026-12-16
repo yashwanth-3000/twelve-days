@@ -47,6 +47,12 @@ ClassMethod Call(method As %String, api As %String, path As %String, body As %Dy
         elseif route = "PATCH scdata salesorders/{id}" { set out = ##class(datamodelAPI.impl).UpdateSalesOrder(id, body) }
         elseif route = "GET scdata supplyshipments/{id}" { set out = ##class(datamodelAPI.impl).GetSupplyShipmentById(id) }
         elseif route = "PATCH scdata supplyshipments/{id}" { set out = ##class(datamodelAPI.impl).UpdateSupplyShipment(id, body) }
+        elseif route = "POST scdata supplyshipments" { set out = ##class(datamodelAPI.impl).CreateSupplyShipment(body) }
+        elseif route = "DELETE scdata supplyshipments/{id}" { set out = ##class(datamodelAPI.impl).DeleteSupplyShipment(id) }
+        elseif route = "GET scdata supplyshipmentlines/{id}" { set out = ##class(datamodelAPI.impl).GetSupplyShipmentLineById(id) }
+        elseif route = "POST scdata supplyshipmentlines" { set out = ##class(datamodelAPI.impl).CreateSupplyShipmentLine(body) }
+        elseif route = "PATCH scdata supplyshipmentlines/{id}" { set out = ##class(datamodelAPI.impl).UpdateSupplyShipmentLine(id, body) }
+        elseif route = "DELETE scdata supplyshipmentlines/{id}" { set out = ##class(datamodelAPI.impl).DeleteSupplyShipmentLine(id) }
         elseif route = "GET scdata purchaseorders/{id}" { set out = ##class(datamodelAPI.impl).GetPurchaseOrderById(id) }
         elseif route = "PATCH scdata purchaseorders/{id}" { set out = ##class(datamodelAPI.impl).UpdatePurchaseOrder(id, body) }
         elseif route = "GET scbi kpi/definitions/{id}" { set out = ##class(scbiAPI.impl).GetKpiDefinition(id) }

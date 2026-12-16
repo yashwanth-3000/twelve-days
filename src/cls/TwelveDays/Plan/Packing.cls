@@ -70,6 +70,9 @@ ClassMethod Replan(wait As %Integer = 60) As %String
         // receivedAt), so a caller can tell a plan made after some change from one made before it.
         set ^TwelveDays.Plan("plannedAt") = ##class(TwelveDays.Weather.Ingest).LocalNow()
         lock -@..#LOCK
+        // The stores hear about the orders packed on the plan's first day as UBL ship notices, sent through the
+        // production in a process of its own, so the caller does not wait for them.
+        job ##class(TwelveDays.UBL.Outbound).SendDayOne()
     } catch ex {
         trollback:$tlevel
         lock -@..#LOCK
@@ -103,7 +106,7 @@ ClassMethod EndRead()
     lock -@..#LOCK#"S"
 }
 
-/// Runs the plan, stores PlanOrder, PlanReceipt, PlanDay, PlanPick and PlanPack, and returns a JSON summary.
+/// Runs the plan, stores PlanOrder, PlanReceipt, PlanDay, PlanPick, PlanPack and PlanLot, and returns a JSON summary.
 ClassMethod Run() As %String [ Language = python ]
 {
     import iris, json
@@ -327,7 +330,7 @@ ClassMethod Store(inputs As %String, asIs As %String) As %String [ Language = py
 
     # ---- store
     for table in ("TwelveDays_Data.PlanOrder", "TwelveDays_Data.PlanReceipt", "TwelveDays_Data.PlanDay",
-                  "TwelveDays_Data.PlanPick", "TwelveDays_Data.PlanPack"):
+                  "TwelveDays_Data.PlanPick", "TwelveDays_Data.PlanPack", "TwelveDays_Data.PlanLot"):
         if list(iris.sql.exec(f"SELECT COUNT(*) FROM {table}"))[0][0]:
             iris.sql.exec(f"DELETE FROM {table}")
     counts = defaultdict(int)
@@ -385,15 +388,20 @@ ClassMethod Store(inputs As %String, asIs As %String) As %String [ Language = py
     # or delivery, and which baskets to pack for which order.
     kind = {r["id"]: r["kind"] for r in I["receipts"]}
     basket = {f'{b["line"]}#{b["unit"]}': b for b in I["baskets"]}
-    picks, packs = defaultdict(float), defaultdict(int)
+    picks, packs, lots = defaultdict(float), defaultdict(int), defaultdict(float)
     for k, p in E.items():
         b = basket[k]
         packs[(p["day"], b["order"], b["product"])] += 1
         for part, source, n in p.get("picks", []):
             picks[(p["day"], part, source)] += n
+            lots[(b["order"], b["line"], part, source)] += n
     for (d, part, source), n in sorted(picks.items()):
         iris.sql.exec("INSERT INTO TwelveDays_Data.PlanPick (packDay, partId, source, sourceKind, quantity) "
                       "VALUES (TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?, ?)", d, part, source, kind.get(source, "Lot"), round(n, 4))
+    # And per order line, the lots (or deliveries) its baskets are packed from: the store's ship notice lists them.
+    for (oid, line, part, source), n in sorted(lots.items()):
+        iris.sql.exec("INSERT INTO TwelveDays_Data.PlanLot (salesOrderId, salesOrderLineId, partId, source, sourceKind, quantity) "
+                      "VALUES (?, ?, ?, ?, ?, ?)", oid, line, part, source, kind.get(source, "Lot"), round(n, 4))
     for (d, oid, product), n in sorted(packs.items()):
         o = orders[oid]
         iris.sql.exec("INSERT INTO TwelveDays_Data.PlanPack (packDay, salesOrderId, customerId, productId, baskets, "

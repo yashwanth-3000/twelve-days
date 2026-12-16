@@ -35,6 +35,12 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
   <Route Url="/decisions/:uid/decide" Method="POST" Call="Decide"/>
   <Route Url="/decisions/:uid/undo" Method="POST" Call="Undo"/>
   <Route Url="/decisions/:uid/close" Method="POST" Call="CloseDecision"/>
+  <Route Url="/ubl" Method="GET" Call="UBLList"/>
+  <Route Url="/ubl" Method="POST" Call="UBLReceive"/>
+  <Route Url="/ubl/sample" Method="GET" Call="UBLSample"/>
+  <Route Url="/ubl/despatch-advice/:order" Method="GET" Call="UBLDespatchAdvice"/>
+  <Route Url="/ubl/:id" Method="GET" Call="UBLDocument"/>
+  <Route Url="/ubl/:id/undo" Method="POST" Call="UBLUndo"/>
 </Routes>
 }
 
@@ -304,6 +310,117 @@ ClassMethod CloseDecision(uid As %String) As %Status
     if status '= 200 return ..Reply(status, issue)
     if issue.status '= "closed" return ..Reply(502, {"error": ("SCO answered that it closed "_uid_", but the Issue is still "_issue.status)})
     return ..Reply(200, {"closed": (uid), "status": (issue.status), "note": (issue.resolutionNote)})
+}
+
+/// GET /ubl?direction=in|out
+/// The OASIS UBL ship notices (DespatchAdvice) sent to stores and received from suppliers, newest first,
+/// each with what it did; GET /ubl/{id} has its XML.
+ClassMethod UBLList() As %Status
+{
+    set direction = $get(%request.Data("direction", 1))
+    if (direction '= "") && (direction '= "in") && (direction '= "out") return ..Reply(400, {"error": "direction must be in or out"})
+    return ..Reply(200, [].%FromJSON(##class(TwelveDays.UBL.Inbound).List(direction)))
+}
+
+/// POST /ubl with a UBL 2.1 DespatchAdvice as the body (application/xml)
+/// A supplier's ship notice, handled by the same production operation as a file dropped in the in folder:
+/// it creates or updates the SCO supply shipment and its lines and plans again. 200 with what moved in the
+/// plan; 400 with the reason when the document is rejected (it is still stored, as rejected).
+ClassMethod UBLReceive() As %Status
+{
+    if '$system.Security.Check("SC_Data_API", "WRITE") return ..Reply(403, {"error": "a ship notice changes SCO's shipments and needs SC_Data_API:WRITE"})
+    if ..TooSoon("ubl", .wait) return ..Wait("a ship notice was applied moments ago; try again in "_wait_" seconds", wait)
+    set xml = ""
+    if $isobject(%request.Content) {
+        if %request.Content.Size > 2000000 return ..Reply(400, {"error": "the document is larger than 2 MB"})
+        set xml = %request.Content.Read(2000000)
+    }
+    set doc = ##class(TwelveDays.UBL.Document).%New()
+    set doc.direction = "in", doc.channel = "REST"
+    do doc.xml.Write(xml)
+    try {
+        if ##class(Ens.Director).IsProductionRunning() {
+            $$$ThrowOnError(##class(Ens.Director).CreateBusinessService(##class(TwelveDays.UBL.Outbound).#SERVICE, .service))
+            $$$ThrowOnError(service.ProcessInput(doc, .result))
+            set answer = {}.%FromJSON(result.json)
+        } else {
+            // The production is stopped: the same code, run here.
+            set answer = {}.%FromJSON(##class(TwelveDays.UBL.Inbound).Receive(xml, "REST"))
+        }
+    } catch ex {
+        if (ex.DisplayString() [ "Busy") || (ex.DisplayString() [ "re-plan is running") {
+            return ..Reply(409, {"error": "another re-plan is running; try again in a minute"})
+        }
+        throw ex
+    }
+    return ..Reply($select(answer.status = "rejected": 400, 1: 200), answer)
+}
+
+/// GET /ubl/sample: the supplier ship notice bundled with the application (data/ubl), to try POST /ubl with.
+ClassMethod UBLSample() As %Status
+{
+    set file = $get(^TwelveDays.Setup("ubl", "sample"))
+    if (file = "") || '##class(%File).Exists(file) return ..Reply(404, {"error": "the sample ship notice is not installed"})
+    set stream = ##class(%Stream.FileBinary).%New()
+    $$$ThrowOnError(stream.LinkToFile(file))
+    return ..ReplyXML(stream)
+}
+
+/// GET /ubl/despatch-advice/{order}
+/// The ship notice (UBL DespatchAdvice) for one planned sales order, built from the plan as it stands:
+/// what is despatched to the store, from which lots, and when it is on the shelf. Built, not sent.
+ClassMethod UBLDespatchAdvice(order As %String) As %Status
+{
+    if '##class(TwelveDays.Plan.Packing).BeginRead() return ..Busy()
+    try {
+        set json = ##class(TwelveDays.UBL.Outbound).DespatchAdvice(order)
+    } catch ex {
+        do ##class(TwelveDays.Plan.Packing).EndRead()
+        throw ex
+    }
+    do ##class(TwelveDays.Plan.Packing).EndRead()
+    if json = "" return ..Reply(404, {"error": "no open order with this id in the plan", "order": (order)})
+    set stream = ##class(%Stream.TmpCharacter).%New()
+    do stream.Write({}.%FromJSON(json).xml)
+    return ..ReplyXML(stream, 1)
+}
+
+/// GET /ubl/{id}: one stored ship notice's XML, as it was sent or received.
+ClassMethod UBLDocument(id As %String) As %Status
+{
+    if (id '? 1.9N) || '##class(TwelveDays.Data.UBLMessage).%ExistsId(id) return ..Reply(404, {"error": "no ship notice with this id"})
+    set msg = ##class(TwelveDays.Data.UBLMessage).%OpenId(id)
+    return ..ReplyXML(msg.xml, msg.direction = "out")
+}
+
+/// POST /ubl/{id}/undo
+/// Puts back what a supplier's ship notice changed in SCO (deleting a shipment or line it created) and plans again.
+ClassMethod UBLUndo(id As %String) As %Status
+{
+    if (id '? 1.9N) || '##class(TwelveDays.Data.UBLMessage).%ExistsId(id) return ..Reply(404, {"error": "no ship notice with this id"})
+    if '$system.Security.Check("SC_Data_API", "WRITE") return ..Reply(403, {"error": "undoing a ship notice needs SC_Data_API:WRITE"})
+    try {
+        set restored = ##class(TwelveDays.UBL.Inbound).Undo(id)
+    } catch ex {
+        if ex.Name = "Nothing" return ..Reply(409, {"error": "this notice has no change in SCO to undo"})
+        if ex.Name = "Busy" return ..Reply(409, {"error": "another re-plan is running; try again in a minute"})
+        throw ex
+    }
+    return ..Reply(200, {"id": (+id), "restored": (restored), "message": "SCO's shipment is back as it was, and the plan was made again."})
+}
+
+/// Writes an XML document as the answer. <var>text</var> 1 for a character stream that still needs UTF-8 encoding.
+ClassMethod ReplyXML(stream As %Stream.Object, text As %Boolean = 0) As %Status
+{
+    set %response.ContentType = "application/xml"
+    if 'text {
+        // Stored as received: the bytes already carry their encoding.
+        set %response.CharSet = ""
+        set %response.NoCharSetConvert = 1
+    }
+    do stream.Rewind()
+    while 'stream.AtEnd { write stream.Read(32000) }
+    return $$$OK
 }
 
 /// 429 Too Many Requests, with the seconds to wait in the body and in the Retry-After header.

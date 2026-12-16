@@ -5,14 +5,15 @@
 /// one nobody knows when it is not set, so the image's well-known password never faces the
 /// internet.</li>
 /// <li>A demo user (DEMO_USER / DEMO_PASSWORD, default demo / holiday-rush) can read SCO through SCO's
-/// read-only API role and work the desk through Twelve Days' API: answer decisions or undo an answer, re-plan,
-/// refresh the forecast, open the IRIS BI dashboard. It cannot change or delete anything else in
-/// SCO, and has no Management Portal page past the empty home page, no code and no security
-/// rights (see TwelveDays.Setup.WebApps for the TwelveDaysDesk role).</li>
+/// read-only API role and work the desk through Twelve Days' API: answer decisions or undo an answer,
+/// re-plan, refresh the forecast, send a supplier ship notice or undo it, open the IRIS BI dashboard.
+/// It cannot change or delete anything else in SCO, and has no Management Portal page past the empty
+/// home page, no code and no security rights (see TwelveDays.Setup.WebApps for the TwelveDaysDesk role).</li>
 /// <li>The forecast operation replays the recorded storm week in process, since the replay
 /// container does not exist there (WEATHER_MODE=live uses Open-Meteo instead).</li>
-/// <li>Every 30 minutes, answers given more than 30 minutes ago are undone and their decisions opened again, so the
-/// next visitor finds the same morning.</li>
+/// <li>Every 30 minutes, answers given more than 30 minutes ago are undone and their decisions opened
+/// again, and what supplier ship notices sent more than 30 minutes ago changed in SCO is put back, so
+/// the next visitor finds the same morning.</li>
 /// </ul>
 Class TwelveDays.Setup.Demo
 {
@@ -122,7 +123,8 @@ ClassMethod Schedule() As %Status
     return task.%Save()
 }
 
-/// Puts back what visitors' answers to decisions changed in SCO (TwelveDays.Plan.Options.Revert), then
+/// Puts back what visitors' answers to decisions and their supplier ship notices changed in SCO
+/// (TwelveDays.Plan.Options.Revert, TwelveDays.UBL.Inbound.Revert), then
 /// opens again, through SCO's own Issue API, every Twelve Days decision closed by hand (on the demo, by a
 /// visitor) that has not changed for KEEPMINUTES. Issues Twelve Days closed itself are left alone,
 /// since re-planning and the humidity check manage those: the plan's notes start "No longer needed:",
@@ -135,8 +137,10 @@ ClassMethod Reset(minutes As %Integer = -1) As %Integer [ Language = python ]
 
     sco = iris.cls("TwelveDays.Util.SCO")
     keep = int(minutes) if int(minutes) >= 0 else int(iris.cls("TwelveDays.Setup.Demo")._GetParameter("KEEPMINUTES"))
-    # First put back the dates visitors' answers changed in SCO's orders and shipments.
+    # First put back the dates visitors' answers changed in SCO's orders and shipments, and what the supplier
+    # ship notices they sent changed (shipments they created are deleted).
     restored = iris.cls("TwelveDays.Plan.Options").Revert(keep)
+    restored += iris.cls("TwelveDays.UBL.Inbound").Revert(keep, 0)
     opened = 0
     for (uid,) in list(iris.sql.exec(
             "SELECT %EXACT(uid) FROM SC_Data.Issue WHERE status = 'closed' "

@@ -24,6 +24,8 @@ ClassMethod Run(root As %String = "/opt/twelvedays", loadData As %Boolean = 1, w
         $$$ThrowOnError(##class(TwelveDays.Setup.DataFixes).Apply(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.DataCheck).Run(dataset))
         $$$ThrowOnError(##class(TwelveDays.Setup.OwnData).Load(##class(%File).NormalizeDirectory(root_"/data")))
+        // The supplier ship notice the desk can send as a try (POST /ubl).
+        set ^TwelveDays.Setup("ubl", "sample") = ##class(%File).NormalizeDirectory(root_"/data/ubl")_"supplier-despatch-advice.xml"
         // The plan's decisions become SCO Issues at the first weather refresh, once SCO is serving.
         write !, "Packing plan: ", ##class(TwelveDays.Plan.Packing).Run(), !
         $$$ThrowOnError(##class(TwelveDays.Setup.Analytics).Run(root))

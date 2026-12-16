@@ -1,4 +1,5 @@
-/// Adds the Twelve Days weather hosts to SCO's own production, SC.Core.BP.SCDefaultProduction.
+/// Adds the Twelve Days hosts to SCO's own production, SC.Core.BP.SCDefaultProduction: the weather feed,
+/// the decision analysis process, and the OASIS UBL ship notices in and out.
 /// SCO runs one production per namespace, so new integrations are added to it rather than
 /// started as a second production.
 Class TwelveDays.Setup.Production
@@ -21,6 +22,19 @@ ClassMethod Run(weatherURL As %String = "") As %Status
         do ..AddItem(prod, "TwelveDays.BP.DecisionAnalysis", "TwelveDays.BP.DecisionAnalysis")
         do ..AddItem(prod, ##class(TwelveDays.BP.DecisionAnalysis).#PLANNER, "EnsLib.Workflow.Operation")
         $$$ThrowOnError(..PlannerRole())
+        // OASIS UBL ship notices: in from suppliers (a folder, or POST /ubl through the document service) and
+        // out to the stores (written to a folder).
+        set folders = ..UBLFolders()
+        do ..AddItem(prod, "TwelveDays.UBL.DocumentService", "TwelveDays.UBL.DocumentService")
+        do ..AddItem(prod, "TwelveDays.UBL.FileService", "TwelveDays.UBL.FileService")
+        do ..SetHostSetting(prod, "TwelveDays.UBL.FileService", "FilePath", folders.in, "Adapter")
+        do ..SetHostSetting(prod, "TwelveDays.UBL.FileService", "FileSpec", "*.xml", "Adapter")
+        do ..SetHostSetting(prod, "TwelveDays.UBL.FileService", "ArchivePath", folders.done, "Adapter")
+        do ..SetHostSetting(prod, "TwelveDays.UBL.FileService", "Charset", "Binary", "Adapter")
+        do ..AddItem(prod, "TwelveDays.UBL.SupplierNoticeOperation", "TwelveDays.UBL.SupplierNoticeOperation")
+        do ..AddItem(prod, "TwelveDays.UBL.StoreNoticeOperation", "TwelveDays.UBL.StoreNoticeOperation")
+        do ..SetHostSetting(prod, "TwelveDays.UBL.StoreNoticeOperation", "FilePath", folders.out, "Adapter")
+        do ..SetHostSetting(prod, "TwelveDays.UBL.StoreNoticeOperation", "Charset", "UTF-8", "Adapter")
         // SCO's queue starts one issue analysis at a time; it looks every 30 seconds by default, so the
         // decisions of a plan would take minutes to be priced. Every 5 seconds is enough.
         do ..SetHostSetting(prod, "Queue Issue Analysis", "CallInterval", 5, "Adapter")
@@ -33,6 +47,23 @@ ClassMethod Run(weatherURL As %String = "") As %Status
         set sc = ex.AsStatus()
     }
     return sc
+}
+
+/// The folders for UBL ship notices, made if missing: in (suppliers' notices to read), in/done (read), out
+/// (notices sent to stores). Under /data/twelvedays/ubl when the container has a /data volume, else under the
+/// instance's mgr directory. Returns {"in", "done", "out"}.
+ClassMethod UBLFolders() As %DynamicObject
+{
+    set base = $select(##class(%File).DirectoryExists("/data"): "/data/twelvedays/ubl", 1: ##class(%File).ManagerDirectory()_"twelvedays/ubl")
+    set folders = {}
+    for name = "in", "done", "out" {
+        set dir = ##class(%File).NormalizeDirectory(base_"/"_$select(name = "done": "in/done", 1: name))
+        if '##class(%File).DirectoryExists(dir) && '##class(%File).CreateDirectoryChain(dir) {
+            $$$ThrowStatus($$$ERROR($$$GeneralError, "cannot make the folder "_dir))
+        }
+        do folders.%Set(name, dir)
+    }
+    return folders
 }
 
 /// The workflow role Sam's tasks go to, with SuperUser and the demo login as members, so the tasks

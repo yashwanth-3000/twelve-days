@@ -158,6 +158,9 @@ ClassMethod Retry(uids As %String, process As %String) [ Language = python ]
     pending = {uid: latest(uid) for uid in fingerprint}
     for _ in range(300):
         time.sleep(3)
+        # The app was removed while this job waited: stop, so nothing is written after the uninstall.
+        if not iris.gref("^TwelveDays.Plan").data([]):
+            return
         for uid, seen in list(pending.items()):
             taken = latest(uid) != seen
             if not taken:

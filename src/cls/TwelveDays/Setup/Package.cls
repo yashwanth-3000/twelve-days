@@ -37,7 +37,7 @@ ClassMethod Install(root As %String, loadData As %Boolean = 1) As %Status
 }
 
 /// Called by IPM before it removes the package (zpm "uninstall twelve-days"); can also be run by hand.
-/// Takes out everything the setup added to SCO outside the package's own classes: the weather items
+/// Takes out everything the setup added to SCO outside the package's own classes: the weather and UBL items
 /// in SCO's production, the web applications and roles, the demo login and its reset task, the KPI
 /// definitions, the dashboard and pivots, the colour lists, the cube data and the plan's own tables.
 /// Kept: the SCO Issues the plan raised (people may have left notes on them) and SCO's own tables,
@@ -77,7 +77,7 @@ ClassMethod Uninstall() As %Status
         set cubes = ##class(TwelveDays.Setup.Analytics).#CUBES
         for i = 1:1:$length(cubes, ",") { do ##class(%DeepSee.Utils).%KillCube($piece(cubes, ",", i)) }
         $$$ThrowOnError(..KillTables("TwelveDays."))
-        kill ^TwelveDays.Setup, ^TwelveDays.Plan, ^TwelveDays.Issues, ^TwelveDays.Decision
+        kill ^TwelveDays.Setup, ^TwelveDays.Plan, ^TwelveDays.Issues, ^TwelveDays.Decision, ^TwelveDays.UBL
         if ##class(EnsLib.Workflow.RoleDefinition).%ExistsId(##class(TwelveDays.BP.DecisionAnalysis).#PLANNER) {
             do ##class(EnsLib.Workflow.RoleDefinition).%DeleteId(##class(TwelveDays.BP.DecisionAnalysis).#PLANNER)
         }
@@ -101,6 +101,12 @@ ClassMethod KillTables(package As %String) As %Status
         continue:'##class(%Dictionary.CompiledMethod).%ExistsId(rs.Name_"||%KillExtent")
         set sc = $classmethod(rs.Name, "%KillExtent")
         return:$$$ISERR(sc) sc
+        // %KillExtent leaves a class's stream properties (a UBL document's XML) in their own global.
+        set st = ##class(%SQL.Statement).%ExecDirect(, "SELECT StreamLocation FROM %Dictionary.CompiledStorage WHERE parent = ?", rs.Name)
+        while st.%Next() {
+            set loc = st.StreamLocation
+            if (loc ? 1"^"1.E) && (loc '[ "(") kill @loc
+        }
     }
     return $$$OK
 }
