@@ -399,11 +399,12 @@ function DaySheet({ day, asOf, onShown }: { day: string; asOf: string; onShown: 
                      empty="Nothing to pick." />
             )}
             {current === "pack" && (
-              <Table head={["Order", "Customer", "Baskets in it", { label: "Baskets", num: true }, "On the shelf", ""]}
+              <Table head={["Order", "Customer", "Baskets in it", { label: "Baskets", num: true }, "On the shelf", "", ""]}
                      rows={orders.map((x) => [<span key="o" className="mono">{shortId(x.salesOrderId)}</span>, x.customer,
                        <span key="b" className="ds-items">{x.items.map((it, j) => <span key={j}>{it.baskets > 1 ? `${num(it.baskets)} × ` : ""}{it.product}</span>)}</span>,
                        num(x.baskets), dayName(x.onShelf),
-                       x.shipEarly ? <span className="badge open">packed early</span> : x.wantedByChristmas ? <span className="badge">Christmas</span> : ""])}
+                       x.shipEarly ? <span className="badge open">packed early</span> : x.wantedByChristmas ? <span className="badge">Christmas</span> : "",
+                       <Link key="n" className="link-btn" href={"/notices#order=" + x.salesOrderId} title="The store's ship notice (UBL DespatchAdvice) for this order">Ship notice</Link>])}
                      empty="Nothing to pack." />
             )}
           </motion.div>

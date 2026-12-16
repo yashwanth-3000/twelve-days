@@ -11,7 +11,13 @@ export const SCO_BI = "/api/SC/scbi/v1";
 export const SCO_DATA = "/api/SC/scdata/v1";
 const KEY = "td-auth";
 
-export interface ApiOpts { method?: string; body?: unknown; blob?: boolean; allowError?: boolean }
+export interface ApiOpts {
+  method?: string; body?: unknown; blob?: boolean; allowError?: boolean;
+  /** An XML document to send as the body (application/xml), such as a UBL ship notice. */
+  xml?: string;
+  /** Return the answer as text (an XML document) instead of reading it as JSON. */
+  text?: boolean;
+}
 export interface Toast { id: number; text: string; bad: boolean }
 
 interface DeskState {
@@ -94,14 +100,16 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   const api = useCallback(async <T,>(path: string, opts: ApiOpts = {}): Promise<T> => {
     const headers: Record<string, string> = { Authorization: "Basic " + authRef.current };
     if (opts.body) headers["Content-Type"] = "application/json";
+    if (opts.xml != null) headers["Content-Type"] = "application/xml";
     let r: Response;
     try {
-      r = await fetch(path, { method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+      r = await fetch(path, { method: opts.method || "GET", headers, body: opts.xml != null ? opts.xml : opts.body ? JSON.stringify(opts.body) : undefined });
     } catch {
       throw new ApiError(OFFLINE, 0, null);
     }
     if (r.status === 401) { signOut("Your login was not accepted. Sign in again."); throw new SignedOut(); }
     if (opts.blob && r.ok) return (await r.blob()) as T;
+    if (opts.text && r.ok) return (await r.text()) as T;
     const t = await r.text();
     let body: any;
     try { body = t ? JSON.parse(t) : {}; } catch { body = { error: r.status + " " + r.statusText }; }

@@ -15,7 +15,7 @@ import { Mark } from "@/components/mark";
 
 export const PAGES: [string, string, IconName][] = [
   ["plan", "Plan", "plan"], ["decisions", "Decisions", "decisions"], ["suppliers", "Suppliers", "suppliers"],
-  ["lots", "Lots", "lots"], ["humidity", "Humidity", "humidity"], ["math", "The math", "math"], ["print", "Print", "print"],
+  ["lots", "Lots", "lots"], ["humidity", "Humidity", "humidity"], ["notices", "Notices", "notices"], ["math", "The math", "math"], ["print", "Print", "print"],
 ];
 
 export default function Desk({ children }: { children: ReactNode }) {

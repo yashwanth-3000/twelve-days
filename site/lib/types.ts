@@ -31,3 +31,16 @@ export interface DecisionChange { objectType: string; objectId: string; field: s
 export interface DecisionAnswer { option: string; optionName: string; by: string; at: string; comment: string; reverted: boolean; changes: DecisionChange[] }
 /** GET /decisions: a PLAN- Issue with SCO's latest analysis of it and the answer given. */
 export interface PlanDecision extends Issue { severity: number; resolutionType?: string; analysis: DecisionAnalysis | null; decision: DecisionAnswer | null }
+
+/** What a supplier's ship notice moved: the changes in SCO and the orders whose pack or shelf day changed. */
+export interface UblMoved {
+  summary: string;
+  changes: { objectType: string; objectId: string; field: string; before: string; after: string }[];
+  orders: { salesOrderId: string; customer: string; packBefore: string; packAfter: string; shelfBefore: string; shelfAfter: string }[];
+  packedFrom: { before: Record<string, Record<string, number>>; after: Record<string, Record<string, number>> };
+}
+/** GET /ubl: an OASIS UBL ship notice (DespatchAdvice) sent to a store (out) or received from a supplier (in). */
+export interface UblMessage {
+  id: number; direction: "in" | "out"; docType: string; docId: string; partyId: string; party: string; orderId: string; shipmentId: string;
+  status: string; note: string; channel: string; moved: UblMoved | null; createdAt: string | null; undoneAt: string | null; canUndo: boolean;
+}

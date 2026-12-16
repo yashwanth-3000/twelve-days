@@ -12,7 +12,7 @@ import urllib.request
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:52773"
 # The login the checks sign in with: IRIS_USER / IRIS_PASSWORD, or the image's SuperUser / SYS.
 AUTH = "Basic " + base64.b64encode((os.environ.get("IRIS_USER", "SuperUser") + ":" + os.environ.get("IRIS_PASSWORD", "SYS")).encode()).decode()
-PAGES = ["", "plan", "decisions", "suppliers", "lots", "humidity", "math", "print"]
+PAGES = ["", "plan", "decisions", "suppliers", "lots", "humidity", "notices", "math", "print"]
 failures = []
 
 
@@ -68,7 +68,8 @@ check("the KPI list is in the build", kpis is not None, True)
 calls = ["/api/twelvedays/v1/plan", "/api/twelvedays/v1/plan/day/2026-12-14", "/api/twelvedays/v1/humidity", "/api/twelvedays/v1/decisions",
          "/api/twelvedays/v1/lots/next/PART008?shipDate=2026-12-11&minDays=21", "/api/SC/scdata/v1/issues",
          "/api/SC/scdata/v1/products", "/api/SC/scbi/v1/kpi/values/SupplierOnTimeDelivery?expandDimension=supplier",
-         "/api/twelvedays/v1/plan/sheet?sections=scoreboard,days&from=2026-12-11&days=1"]
+         "/api/twelvedays/v1/plan/sheet?sections=scoreboard,days&from=2026-12-11&days=1", "/api/twelvedays/v1/ubl",
+         "/api/twelvedays/v1/ubl/sample"]
 for name in re.findall(r'"(\w+)"', kpis.group(0) if kpis else ""):
     calls += [f"/api/SC/scbi/v1/kpi/definitions/{name}", f"/api/SC/scbi/v1/kpi/values/{name}"]
 bad = [c for c in calls if fetch(c)[0] != 200]
