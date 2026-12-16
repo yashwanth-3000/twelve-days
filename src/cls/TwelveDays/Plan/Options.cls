@@ -4,8 +4,8 @@
 /// SCO Issue raised by <class>TwelveDays.Plan.Decisions</class>). That process asks <method>Analyse</method>
 /// for the root cause, the impact and the options, saves them as SCO's IssueAnalysis and
 /// ActionScenarios, and waits for Sam's answer through Interoperability Workflow. The answer comes from
-/// the Decisions page (SCO's completeissueworkflow API) or from the Workflow inbox of the Management
-/// Portal. Then <method>Apply</method> carries it out, and the plan is made again.</p>
+/// the Decisions page (SCO's completeissueworkflow API) or from IRIS's Workflow inbox
+/// (User Portal). Then <method>Apply</method> carries it out, and the plan is made again.</p>
 ///
 /// <p>Each decision is a call Sam makes, and the options are how that call can end:</p>
 /// <ul>

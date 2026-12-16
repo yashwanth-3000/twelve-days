@@ -9,7 +9,7 @@
 **TL;DR** Twelve Days plans every open basket order day by day from SCO's own data. It finds that all
 216 orders wanted by Christmas Eve can reach the shelf in time if 12 are packed early and 82 promises
 are corrected, and it puts those decisions into SCO as Issues. SCO's own issue analysis prices how each
-one can end, and Sam's answer is written back to SCO's sales orders and shipments. A weather forecast (a recorded storm week
+one can end, and Sam's answer is written back to SCO's sales orders, shipments and purchase orders. A weather forecast (a recorded storm week
 by default, or live from Open-Meteo) becomes a humidity risk per warehouse zone, also as SCO Issues.
 One `docker compose up -d --build` installs it all.
 
@@ -73,14 +73,15 @@ cd twelve-days
 docker compose up -d --build
 ```
 
-The build takes 3-5 minutes. It starts from the official SCO image
+The build takes 3-5 minutes once the SCO image is downloaded. It starts from the official SCO image
 `containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3`. Then it
 does the rest in this order:
 
 1. Fetches the contest dataset at a pinned commit and checks each file's checksum.
 2. Loads the dataset into SCO.
 3. Compiles the code and builds the plan, the cubes, the Business KPIs and the dashboard.
-4. Adds the weather feed to SCO's production.
+4. Adds the weather feed and the decision analysis process with its Workflow operation *Twelve Days
+   Planner* to SCO's production, and has SCO's *Queue Issue Analysis* look for work every 5 seconds.
 
 When `docker compose ps` shows `twelve-days-sco` as healthy, open:
 
@@ -163,7 +164,8 @@ does:
 - fetches and checks the contest dataset;
 - loads it into SC, **replacing the SC data that is there**;
 - builds the plan, cubes, KPIs and dashboard;
-- adds the weather feed to SCO's production.
+- adds the weather feed and the decision analysis process (with its Workflow operation and role) to
+  SCO's production.
 
 The setup runs in its own process because IPM keeps the locks of an install until the whole
 install ends. `Wait()` prints its log and ends with `Twelve Days: ready`. There is no replay
@@ -175,8 +177,11 @@ and the checks above pass when given the instance's address, for example
 `python3 tests/check_plan.py dataset http://localhost:52773`.
 
 To remove it: `zpm "uninstall twelve-days"`. It takes out what the setup added to SCO (the weather
-items in the production, the web applications and roles, the KPI definitions, the dashboard and
-pivots, the cube data, the plan's own tables) and keeps the SCO Issues the plan raised and SCO's tables.
+items, the decision analysis process and the *Twelve Days Planner* Workflow operation and role in the
+production, the web applications and roles, the demo login and its reset task, the KPI definitions, the
+dashboard, pivots and colour lists, the cube data, the plan's own tables) and puts SCO's *Queue Issue
+Analysis* interval back. It keeps the SCO Issues the plan raised and SCO's tables, including any dates
+changed by answered decisions: undo those first if you want them back.
 
 ### Or host it on Developer Cloud
 
@@ -267,7 +272,8 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://c
   Cost is the value of Christmas orders that miss Christmas (or, for a re-promise, stay promised
   after Christmas). Time is the days left to act. The process then waits for Sam as an
   Interoperability Workflow task. The task goes to the role *Twelve Days Planner*, so it also shows
-  in the Management Portal's Workflow inbox. Answering it (`POST /decisions/{uid}/decide`, which
+  in IRIS's Workflow inbox (User Portal, `/csp/sc/_DeepSee.UserPortal.Workflow.zen`), where Sam can
+  answer it with the A or B button. Answering it (`POST /decisions/{uid}/decide`, which
   completes the task through SCO's `completeissueworkflow`) runs the rest of the process. It writes
   the change through SCO's data API, records each changed field in
   `TwelveDays.Data.DecisionChange`, and SCO closes the Issue with Sam's note. The plan is then made

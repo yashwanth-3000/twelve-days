@@ -36,7 +36,7 @@ ClassMethod Run(weatherURL As %String = "") As %Status
 }
 
 /// The workflow role Sam's tasks go to, with SuperUser and the demo login as members, so the tasks
-/// also show in the Workflow inbox of the Management Portal. Safe to run again.
+/// also show in IRIS's Workflow inbox (User Portal). Safe to run again.
 ClassMethod PlannerRole() As %Status
 {
     set role = ##class(TwelveDays.BP.DecisionAnalysis).#PLANNER

@@ -57,7 +57,7 @@ export default function DecisionsView() {
   return (
     <section id="view-decisions" className="view">
       <PageHead kicker="Desk / Decisions" title="Today's decisions"
-                lead="Each decision is an Issue in SCO. SCO's issue analysis prices how it can end and waits for your answer, as a workflow task (also in the Management Portal's Workflow inbox). Record what happened: SCO writes the new dates to its orders or shipments, closes the decision with your note, and the plan is made again. Undo puts the dates back."
+                lead="Each decision is an Issue in SCO. SCO's issue analysis prices how it can end and waits for your answer, as a workflow task (also in IRIS's Workflow inbox). Record what happened: SCO writes the new dates to its orders or shipments, closes the decision with your note, and the plan is made again. Undo puts the dates back."
                 aside={data && <>
                   <Fact label="Open">{openAll}</Fact>
                   <Fact label="Done">{mine.length - openAll}</Fact>
