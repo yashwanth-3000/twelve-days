@@ -87,6 +87,12 @@ jobs:
       - name: Decisions answered through SCO
         run: python3 tests/check_decisions.py
 
+      # The official OASIS UBL 2.1 schemas are fetched by the check itself, pinned by checksum.
+      - name: UBL ship notices
+        run: |
+          python3 -m pip install -r tests/requirements.txt
+          python3 tests/check_ubl.py dataset
+
 
       - name: Logs on failure
         if: failure()
