@@ -3,7 +3,7 @@
   <Document name="twelve-days.ZPM">
     <Module>
       <Name>twelve-days</Name>
-      <Version>1.1.0</Version>
+      <Version>1.1.1</Version>
       <Description>Packing plan for the Christmas rush on InterSystems Supply Chain Orchestrator: which store orders reach the shelf by Christmas Eve, the decisions that get the rest there as SCO Issues, OASIS UBL 2.1 ship notices in and out through the production, next-expiring lot API, warehouse humidity alerts, IRIS BI dashboard and a web page. Install into the SC namespace of SCO Community Edition 2026.1 (1.7.3).</Description>
       <Keywords>supply chain,SCO,packing plan,OASIS UBL,DespatchAdvice,humidity,IRIS BI,embedded python</Keywords>
       <Packaging>module</Packaging>
