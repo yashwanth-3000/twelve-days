@@ -267,8 +267,9 @@ ClassMethod Build(sections As %String, fromDay As %String, days As %Integer) As 
             if not items:
                 note("Nothing to do: the plan does not call for any.")
                 continue
+            # A decision waiting for Sam's answer is in SCO's workflow: still open, not done.
             table((8, 16, 158), ["", "Status", "Decision"],
-                  [[BOX if x["status"] == "open" else "☑" if BOX != "[ ]" else "[x]", x["status"], x["description"]]
+                  [[BOX if x["status"] != "closed" else "☑" if BOX != "[ ]" else "[x]", "done" if x["status"] == "closed" else "open", x["description"]]
                    for x in items], align=("CENTER", "LEFT", "LEFT"))
 
     def humidity():
