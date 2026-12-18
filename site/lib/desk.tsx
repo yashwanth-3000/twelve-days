@@ -10,6 +10,7 @@ export const TD = "/api/twelvedays/v1";
 export const SCO_BI = "/api/SC/scbi/v1";
 export const SCO_DATA = "/api/SC/scdata/v1";
 const KEY = "td-auth";
+const PLAN_FRESH_MS = 10_000;
 
 export interface ApiOpts {
   method?: string; body?: unknown; blob?: boolean; allowError?: boolean;
@@ -79,6 +80,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   const [printFrom, setPrintFrom] = useState<string | null>(null);
   const authRef = useRef<string | null>(null);
   const planRef = useRef<Promise<Plan> | null>(null);
+  const planAt = useRef(0);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // The login is kept in sessionStorage: this browser tab only, gone when the tab closes.
@@ -122,7 +124,10 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   }, [signOut]);
 
   const plan = useCallback(() => {
-    if (!planRef.current) {
+    // A decision or a supplier notice makes SCO plan again on the server, so a copy older than a few
+    // seconds is read again: the Plan page then shows the plan as it stands, without a reload.
+    if (!planRef.current || Date.now() - planAt.current > PLAN_FRESH_MS) {
+      planAt.current = Date.now();
       planRef.current = api<Plan>(TD + "/plan").then((p) => { setAsOf(p.asOf); setPlanData(p); return p; });
       planRef.current.catch(() => { planRef.current = null; });
     }
@@ -139,6 +144,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
     const p = (await r.json()) as Plan;
     setAsOf(p.asOf);
     planRef.current = Promise.resolve(p);
+    planAt.current = Date.now();
     setPlanData(p);
     setSigninMessage("");
     setAuth(token);
